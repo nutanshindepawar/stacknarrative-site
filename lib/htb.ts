@@ -6,7 +6,7 @@ import path from "node:path";
 export type HtbCompany = {
   cat: string; subs: string[]; n: number; en: boolean; ai: "headline" | "hero" | "lower" | "none"; aio: number;
   segs: string[]; segsHero: string[]; bens: string[]; lead: string | null; num: number; cust: number;
-  btn: string; desc: string; gen: number | null; twin?: number;
+  btn: string; desc: string; gen: number | null; twin?: number; ai2?: "headline" | "hero" | "lower" | "none";
 };
 export type HtbData = {
   meta: { generated: string; captured_from: string; captured_to: string; tracked: number; in_scope: number; studied: number; english: number; similarity_n: number };
@@ -15,6 +15,30 @@ export type HtbData = {
   phrases: { p: string; uses: number; co: number[] }[];
   sim: Record<string, number>;
   sim_avg: number;
+};
+
+// ---------- competition analysis: named companies (published by the research system, step 13) ----------
+export type HtbCo = {
+  name: string; url: string; domain: string; cat: string; read: string;
+  title: string; meta: string; headline: string; sub: string; hero: string;
+  button: string; buzz: string[]; desc: string; bens: string[]; segs: string[];
+};
+export type HtbCos = { generated: string; cats: Record<string, string>; companies: HtbCo[] };
+export const loadCompanies = (): HtbCos => JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "research", "hotel-tech-brands-companies.json"), "utf8"));
+export const HTB_PATH = "/research/state-of-hotel-tech-brands";
+export const COMP_PATH = `${HTB_PATH}/competition-analysis`;
+export const catSlug = (k: string) => k.replace(/_/g, "-");
+export const slugToCat = (s: string) => s.replace(/-/g, "_");
+export const catList = (d: HtbCos) => Object.entries(d.cats)
+  .map(([key, label]) => ({ key, label, n: d.companies.filter((c) => c.cat === key).length }))
+  .filter((c) => c.n).sort((a, b) => b.n - a.n);
+
+// the words homepages repeat most (share of companies using each anywhere on the page)
+export const topWords = (d: HtbData, n = 6) => {
+  const C = d.companies as (HtbCompany & { termsAny?: string[] })[];
+  const m = new Map<string, number>();
+  for (const c of C) for (const t of c.termsAny || []) if (!/^AI/.test(t)) m.set(t, (m.get(t) || 0) + 1);
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([w, k]) => ({ w: w.split(" / ")[0], share: Math.round((k / C.length) * 100) }));
 };
 
 export const HTB_FILE = path.join(process.cwd(), "data", "research", "hotel-tech-brands-explorer.json");
@@ -33,7 +57,9 @@ export function htbFindings(d: HtbData) {
   const benefits = Object.keys(L.bens).map((k) => ({ label: L.bens[k], share: pct(C, (c) => c.bens.includes(k)) })).sort((a, b) => b.share - a.share);
   const segments = Object.keys(L.segs).map((k) => ({ label: L.segs[k], share: pct(C, (c) => c.segs.includes(k)), top: pct(C, (c) => c.segsHero.includes(k)) })).sort((a, b) => b.share - a.share);
   const leads = ["outcome", "technology", "feature", "problem", "other"].map((k) => ({ label: L.leads[k], share: pct(E, (c) => c.lead === k) }));
-  const ai = { any: pct(C, (c) => c.ai !== "none"), headline: pct(C, (c) => c.ai === "headline"), hero: pct(C, (c) => c.ai === "hero"), lower: pct(C, (c) => c.ai === "lower"), none: pct(C, (c) => c.ai === "none") };
+  // strict AI count (AI, artificial intelligence, machine learning, agentic), same as the report
+  const az = (c: HtbCompany) => c.ai2 ?? c.ai;
+  const ai = { any: pct(C, (c) => az(c) !== "none"), headline: pct(C, (c) => az(c) === "headline"), hero: pct(C, (c) => az(c) === "hero"), lower: pct(C, (c) => az(c) === "lower"), none: pct(C, (c) => az(c) === "none") };
   const buttons = Object.keys(BTN).map((k) => ({ label: BTN[k], share: pct(C, (c) => c.btn === k) })).filter((b) => b.share).sort((a, b) => b.share - a.share);
   const phrases = d.phrases.slice(0, 15).map((p) => ({ phrase: p.p, companies: p.co.length, uses: p.uses }));
   const keys = cats.filter((c) => c.n >= 8).map((c) => c.key);

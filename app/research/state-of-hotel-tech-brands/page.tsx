@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { JsonLd } from "@/components/shared";
-import { htbFindings, loadHtb, loadHtbRaw } from "@/lib/htb";
-import { SITE_URL } from "@/lib/site";
+import { COMP_PATH, htbFindings, loadHtb, loadHtbRaw, topWords } from "@/lib/htb";
+import { HTB_LOG_ENDPOINT, SITE_URL } from "@/lib/site";
 import "../htb.css";
 
 // Every number on this page is computed at build time from the research system's anonymous data file,
@@ -20,6 +20,7 @@ export function generateMetadata(): Metadata {
     alternates: { canonical: PATH },
     openGraph: { title: TITLE, description: desc, type: "article", url: URL },
     twitter: { card: "summary_large_image", title: TITLE, description: desc },
+    ...(HTB_LOG_ENDPOINT ? { other: { "htb-log": HTB_LOG_ENDPOINT } } : {}),
   };
 }
 
@@ -32,6 +33,34 @@ const T = ({ caption, head, rows }: { caption: string; head: string[]; rows: (st
     </table>
   </div>
 );
+
+// Animated picture for the hero: three competitor homepages light up the same words, the words pile up
+// as "what everyone says", then your homepage arrives with a line of its own. Words and shares are real.
+function HeroVisual({ words }: { words: { w: string; share: number }[] }) {
+  const [a, b, c, d] = words;
+  const cards = [["competitor-one.com", [a, b]], ["competitor-two.com", [c, a]], ["competitor-three.com", [b, d]]] as const;
+  return (
+    <div className="hv" aria-hidden="true">
+      <div className="hv-cards">
+        {cards.map(([dom, ws], i) => (
+          <div className={`hv-card hv-c${i + 1}`} key={dom}>
+            <span className="hv-url"><i />{dom}</span>
+            <span className="hv-line w80" /><span className="hv-line w60" />
+            <span className="hv-words">{ws.map((x) => <b key={x.w}>{x.w}</b>)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="hv-pile">
+        <span className="hv-pile-t">What everyone says</span>
+        <span className="hv-chips">{words.map((x) => <b key={x.w}>{x.w} <em>{x.share}%</em></b>)}</span>
+      </div>
+      <div className="hv-you">
+        <span className="hv-url"><i />your-company.com</span>
+        <span className="hv-mine">What only you say</span>
+      </div>
+    </div>
+  );
+}
 
 export default function Page() {
   const d = loadHtb();
@@ -81,20 +110,19 @@ export default function Page() {
       ]} />
 
       <section className="page-hero htb-hero">
-        <div className="wrap">
-          <a className="crumb" href="/">&larr; Back to home</a>
-          <p className="eyebrow htb-tag"><i aria-hidden="true" />StackNarrative Research · 2027 edition</p>
-          <h1>{TITLE}</h1>
-          <p className="htb-sub">Know your market. Understand your competitors. <em>Find how you are different and stand out.</em></p>
-          <p className="lead">{`We read the homepages of ${f.n} hospitality tech companies and counted what they sell, what they promise and the words they use. Pick your category below and see how you compare with the market.`}</p>
-          <p className="htb-facts"><span><b>{f.n}</b> homepages read</span><span><b>{f.cats.length}</b> product categories</span><span><b>{f.tracked}</b> companies tracked</span><span>Read in <b>{f.asOf}</b></span></p>
-        </div>
-      </section>
-
-      <section className="htb-key" aria-labelledby="key-findings">
-        <div className="wrap">
-          <h2 id="key-findings">Key findings</h2>
-          <ol className="htb-findings">{findings.map((x, i) => <li key={i}>{x}</li>)}</ol>
+        <div className="wrap htb-hero-grid">
+          <div className="htb-hero-copy">
+            <a className="crumb" href="/">&larr; Back to home</a>
+            <p className="eyebrow htb-tag"><i aria-hidden="true" />StackNarrative Research · 2027 edition</p>
+            <h1>{TITLE}</h1>
+            <p className="htb-sub">Know your market. <em>Find how you are different and stand out.</em></p>
+            <div className="htb-actions">
+              <a className="btn btn-primary" href="#htb-explorer">Compare your category</a>
+              <a className="btn btn-green" href={COMP_PATH}>Competition analysis &rarr;</a>
+            </div>
+            <p className="htb-facts"><span><b>{f.n}</b> homepages read</span><span><b>{f.cats.length}</b> categories</span><span>Read in <b>{f.asOf}</b></span></p>
+          </div>
+          <HeroVisual words={topWords(d)} />
         </div>
       </section>
 
@@ -102,7 +130,16 @@ export default function Page() {
         <noscript><div className="wrap htb-noscript">The interactive explorer needs JavaScript. Every key number is also listed in the tables below.</div></noscript>
       </div>
       <script id="htb-data" type="application/json" dangerouslySetInnerHTML={{ __html: loadHtbRaw().replace(/</g, "\\u003c") }} />
+      <Script src="/research/htb-log.js" strategy="afterInteractive" />
       <Script src="/research/hotel-tech-brands-explorer.js" strategy="afterInteractive" />
+
+      <section className="htb-key" aria-labelledby="key-findings">
+        <div className="wrap">
+          <h2 id="key-findings">Key findings</h2>
+          <ol className="htb-findings">{findings.map((x, i) => <li key={i}>{x}</li>)}</ol>
+          <p className="htb-fine"><a href={COMP_PATH}>See every company&apos;s homepage messaging, side by side, in the competition analysis &rarr;</a></p>
+        </div>
+      </section>
 
       <section className="htb-data" aria-labelledby="the-data">
         <div className="wrap">

@@ -1,6 +1,6 @@
 // /llms.txt: a plain-text guide to the site for AI assistants and answer engines.
 import { getAgents, getPosts } from "@/lib/content";
-import { htbFindings, loadHtb } from "@/lib/htb";
+import { COMP_PATH, catList, catSlug, htbFindings, loadCompanies, loadHtb } from "@/lib/htb";
 import { CONTACT_EMAIL, SITE_DESCRIPTION, SITE_NAME, SITE_URL, TOOLBOOK_URL } from "@/lib/site";
 
 export const dynamic = "force-static";
@@ -8,6 +8,7 @@ export const dynamic = "force-static";
 export async function GET() {
   const [posts, agents] = await Promise.all([getPosts(), getAgents()]);
   const f = htbFindings(loadHtb());
+  const co = loadCompanies();
   const lines = [
     `# ${SITE_NAME}`,
     "",
@@ -32,6 +33,10 @@ export async function GET() {
     `- ${f.outcome}% of headlines lead with a business result; ${f.problem}% open with the buyer's problem; ${f.proofNone}% show no numbers near the top of the page.`,
     `- ${f.multi}% sell more than one type of product; ${f.allInOne}% call themselves all-in-one.`,
     `- Most repeated phrases: ${f.phrases.slice(0, 5).map((p) => `"${p.phrase}" (${p.companies} companies)`).join(", ")}.`,
+    "",
+    "## Hotel tech competition analysis (named companies)",
+    `Homepage title, meta description, headline, subheadline, hero text, main button, buzzwords, self-label, promises and customers named, for ${co.companies.length} hospitality tech companies, by category: ${SITE_URL}${COMP_PATH}`,
+    ...catList(co).map((c) => `- [${c.label} (${c.n} companies)](${SITE_URL}${COMP_PATH}/${catSlug(c.key)}): ${co.companies.filter((x) => x.cat === c.key).map((x) => x.name).join(", ")}`),
     "",
     ...(posts.length ? ["## Blog posts", ...posts.map((p) => `- [${p.title}](${SITE_URL}/blog/${p.slug})${p.excerpt ? `: ${p.excerpt.replace(/\s+/g, " ")}` : ""}`), ""] : []),
     ...(agents.length ? ["## AI agents", ...agents.map((a) => `- ${a.name}: ${a.job.replace(/\s+/g, " ")}`), ""] : []),

@@ -15,4 +15,8 @@ export const FORM_ENDPOINT =
   process.env.NEXT_PUBLIC_FORM_ENDPOINT ||
   "https://script.google.com/macros/s/AKfycbxdnuOXLGkIiu-OliRlWUDa3rlCsIiVzT-QhLZDVYlzko6sPauoSwE0C9doNZpj7g/exec";
 
+// Google Apps Script web app (apps-script/explorer-inputs.gs) that writes explorer visitor actions to the
+// "explorer-user-inputs" Google Sheet. Empty until deployed: the pages then log nothing.
+export const HTB_LOG_ENDPOINT = process.env.NEXT_PUBLIC_HTB_LOG_ENDPOINT || "";
+
 export const abs = (path: string) => (path.startsWith("http") ? path : `${SITE_URL}${path.startsWith("/") ? "" : "/"}${path}`);

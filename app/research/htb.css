@@ -28,3 +28,38 @@
 .htb-fine{margin-top:18px;font-size:.88rem;color:var(--ink-70)}
 .htb-faq{padding-bottom:72px}
 @media(max-width:760px){.htb-findings{grid-template-columns:1fr}}
+
+/* ---- hero v3: shorter copy, two actions, animated picture on the right ---- */
+.htb-hero{padding:44px 0 24px}
+.htb-hero .crumb{margin-bottom:16px}
+.htb-hero h1{font-size:clamp(2.2rem,4.4vw,3.4rem);line-height:1.02;letter-spacing:-.03em;max-width:13ch}
+.htb-sub{font-size:clamp(1.1rem,1.8vw,1.35rem);margin-top:14px;max-width:32ch}
+.htb-hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px;align-items:center}
+.htb-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.htb-actions .btn{padding:12px 20px;font-size:.95rem}
+.htb-facts{margin-top:18px}
+.hv{display:grid;gap:12px;background:#FBF8F5;border:1px solid rgba(35,35,35,.1);border-radius:22px;padding:18px;box-shadow:0 18px 40px -24px rgba(35,35,35,.3)}
+.hv-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hv-card,.hv-you{background:#fff;border:1px solid rgba(35,35,35,.1);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;animation:hvCard 10s ease-in-out infinite}
+.hv-c2{animation-delay:.25s}.hv-c3{animation-delay:.5s}
+.hv-url{display:flex;align-items:center;gap:5px;font-size:.66rem;color:rgba(35,35,35,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hv-url i{width:7px;height:7px;border-radius:50%;background:rgba(35,35,35,.18);flex:none}
+.hv-line{height:6px;border-radius:3px;background:rgba(35,35,35,.09)}
+.hv-line.w80{width:80%}.hv-line.w60{width:60%}
+.hv-words{display:flex;flex-wrap:wrap;gap:4px}
+.hv-words b{font-size:.72rem;font-weight:700;padding:2px 6px;border-radius:6px;animation:hvWord 10s ease-in-out infinite}
+.hv-pile{border-radius:14px;background:#232323;color:#F2EBE5;padding:12px 14px;display:grid;gap:8px;animation:hvPile 10s ease-in-out infinite}
+.hv-pile-t{font-size:.78rem;font-weight:700;color:#9BC86F}
+.hv-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hv-chips b{font-size:.78rem;font-weight:600;background:rgba(242,235,229,.1);border-radius:999px;padding:3px 10px}
+.hv-chips em{font-style:normal;color:#9BC86F;margin-left:2px}
+.hv-you{border:2px solid #9BC86F;animation-name:hvYou}
+.hv-mine{font-weight:800;font-size:1rem;letter-spacing:-.01em;background:linear-gradient(transparent 58%,rgba(155,200,111,.6) 58%) no-repeat;background-size:0 100%;animation:hvMine 10s ease-in-out infinite;align-self:flex-start}
+@keyframes hvCard{0%{opacity:0;transform:translateY(10px)}8%,52%{opacity:1;transform:none}62%,94%{opacity:.45;transform:scale(.97)}100%{opacity:0}}
+@keyframes hvWord{0%,14%{background:transparent;color:inherit}22%,94%{background:rgba(155,200,111,.35);color:#2f5a17}100%{background:transparent}}
+@keyframes hvPile{0%,32%{opacity:0;transform:translateY(8px)}42%,94%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes hvYou{0%,56%{opacity:0;transform:translateX(18px)}66%,94%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes hvMine{0%,66%{background-size:0 100%}78%,94%{background-size:100% 100%}100%{background-size:0 100%}}
+@media(prefers-reduced-motion:reduce){.hv *{animation:none!important;opacity:1!important;transform:none!important}.hv-mine{background-size:100% 100%}.hv-words b{background:rgba(155,200,111,.35)}}
+@media(max-width:900px){.htb-hero-grid{grid-template-columns:minmax(0,1fr);gap:24px}.htb-hero h1{max-width:none}}
+@media(max-width:600px){.hv{display:none}.htb-hero{padding:28px 0 12px}}
