@@ -4,12 +4,13 @@
  * Records everything visitors do on the explorer and competition analysis pages, one row per action,
  * in the "User inputs" tab: categories chosen, competitors searched (and whether we had them),
  * research requests (with email if the visitor gave one), tabs opened, buttons clicked.
- * Research requests also send an email to NOTIFY_EMAIL so new companies can be added quickly.
+ * Research requests are also listed on their own in the "Research requests" tab, and send an email
+ * to NOTIFY_EMAIL so new companies can be added quickly.
  *
  * Setup (5 minutes):
  *   1. Create a Google Sheet named "explorer-user-inputs" with the account that owns nutan@stacknarrative.com.
  *   2. Extensions > Apps Script. Delete the sample code, paste this file, save.
- *   3. Choose setup in the function dropdown, click Run, allow access. The "User inputs" tab appears.
+ *   3. Choose setup in the function dropdown, click Run, allow access. Both tabs appear.
  *   4. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Deploy.
  *   5. Copy the Web app URL (ends in /exec) and send it to be added to the site (HTB_LOG_ENDPOINT in lib/site.ts).
  *
@@ -19,6 +20,8 @@
 const NOTIFY_EMAIL = "nutan@stacknarrative.com";
 const SHEET_NAME = "User inputs";
 const HEADERS = ["Received", "When (visitor's clock)", "Visitor", "Page", "Action", "What they chose or typed", "Context / result", "Email", "Time zone", "Came from", "Device"];
+const ASKS_NAME = "Research requests";
+const ASKS_HEADERS = ["Received", "Company asked for", "Visitor's category", "Email", "Page", "Done?"];
 const ACTIONS = {
   page_view: "Opened page",
   category_selected: "Chose a category",
@@ -52,8 +55,14 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const sh = sheet_();
+    const sh = sheet_(SHEET_NAME, HEADERS);
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, HEADERS.length).setValues(rows);
+    const wanted = events.filter(function (ev) { return ev.action === "research_request"; })
+      .map(function (ev) { return [now, clean_(ev.value, 300), clean_(ev.context, 200), clean_(ev.email, 200), clean_(ev.page, 300), ""]; });
+    if (wanted.length) {
+      const as = sheet_(ASKS_NAME, ASKS_HEADERS);
+      as.getRange(as.getLastRow() + 1, 1, wanted.length, ASKS_HEADERS.length).setValues(wanted);
+    }
   } finally {
     lock.releaseLock();
   }
@@ -73,19 +82,23 @@ function doGet() {
 }
 
 function setup() {
-  const sh = sheet_();
-  sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold").setBackground("#F2EBE5");
-  sh.setFrozenRows(1);
-  sh.setColumnWidths(1, HEADERS.length, 160);
-  sh.setColumnWidth(6, 260);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const first = ss.getSheetByName("Sheet1");
+  if (first && !ss.getSheetByName(ASKS_NAME) && first.getLastRow() === 0) first.setName(ASKS_NAME);
+  [[ASKS_NAME, ASKS_HEADERS], [SHEET_NAME, HEADERS]].forEach(function (x) {
+    const sh = sheet_(x[0], x[1]);
+    sh.getRange(1, 1, 1, x[1].length).setValues([x[1]]).setFontWeight("bold").setBackground("#F2EBE5");
+    sh.setFrozenRows(1);
+    sh.setColumnWidths(1, x[1].length, 170);
+  });
 }
 
-function sheet_() {
+function sheet_(name, headers) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(SHEET_NAME);
-  if (!sh) {
-    sh = ss.insertSheet(SHEET_NAME);
-    sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold");
+  let sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold");
     sh.setFrozenRows(1);
   }
   return sh;
