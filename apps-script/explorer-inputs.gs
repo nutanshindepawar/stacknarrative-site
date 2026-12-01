@@ -4,11 +4,10 @@
  * Records everything visitors do on the explorer and competition analysis pages, one row per action,
  * in the "User inputs" tab: categories chosen, competitors searched (and whether we had them),
  * research requests (with email if the visitor gave one), tabs opened, buttons clicked.
- * Research requests are also listed on their own in the "Research requests" tab, and send an email
- * to NOTIFY_EMAIL so new companies can be added quickly.
+ * Research requests are also listed on their own in the "Research requests" tab. No emails are sent.
  *
  * Setup (5 minutes):
- *   1. Create a Google Sheet named "explorer-user-inputs" with the account that owns nutan@stacknarrative.com.
+ *   1. Create a Google Sheet named "explorer-user-inputs".
  *   2. Extensions > Apps Script. Delete the sample code, paste this file, save.
  *   3. Choose setup in the function dropdown, click Run, allow access. Both tabs appear.
  *   4. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Deploy.
@@ -17,7 +16,6 @@
  * After editing: Deploy > Manage deployments > Edit > Version: New version > Deploy. The URL stays the same.
  */
 
-const NOTIFY_EMAIL = "nutan@stacknarrative.com";
 const SHEET_NAME = "User inputs";
 const HEADERS = ["Received", "When (visitor's clock)", "Visitor", "Page", "Action", "What they chose or typed", "Context / result", "Email", "Time zone", "Came from", "Device"];
 const ASKS_NAME = "Research requests";
@@ -67,13 +65,6 @@ function doPost(e) {
     lock.releaseLock();
   }
 
-  const asks = events.filter(function (ev) { return ev.action === "research_request"; });
-  if (asks.length) {
-    try {
-      const list = asks.map(function (ev) { return "- " + clean_(ev.value, 300) + (ev.email ? "  (email: " + clean_(ev.email, 200) + ")" : "") + "  [category: " + clean_(ev.context, 200) + "]"; }).join("\n");
-      MailApp.sendEmail(NOTIFY_EMAIL, "Explorer: research request (" + asks.length + ")", "Visitors asked us to research these companies:\n\n" + list + "\n\nAll inputs: " + SpreadsheetApp.getActiveSpreadsheet().getUrl());
-    } catch (err) { /* the rows are saved; email is a bonus */ }
-  }
   return out_({ ok: true, saved: rows.length });
 }
 

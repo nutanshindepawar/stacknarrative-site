@@ -48,30 +48,74 @@ const Co = ({ c, ctx }: { c: HtbCo; ctx: string }) => (
   </th>
 );
 
+// A wide table with a sideways scroll bar that can always be seen (browsers often hide theirs).
+function Wide({ labelledby, children }: { labelledby: string; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [m, setM] = useState({ left: 0, view: 1, full: 1 });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const read = () => setM({ left: el.scrollLeft, view: el.clientWidth, full: el.scrollWidth });
+    read();
+    el.addEventListener("scroll", read, { passive: true });
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => { el.removeEventListener("scroll", read); ro.disconnect(); };
+  }, []);
+  const max = Math.max(0, m.full - m.view);
+  const wide = max > 4, more = wide && m.left < max - 4;
+  const by = (n: number) => box.current?.scrollBy({ left: n * m.view * 0.7, behavior: "smooth" });
+  const size = (m.view / m.full) * 100;
+  const drag = (e: React.PointerEvent) => {
+    const t = track.current, el = box.current;
+    if (!t || !el) return;
+    const w = t.clientWidth, thumb = (w * m.view) / m.full, r = t.getBoundingClientRect();
+    const at = (m.left / (max || 1)) * (w - thumb), x0 = e.clientX - r.left;
+    const grab = x0 >= at && x0 <= at + thumb ? x0 - at : thumb / 2;
+    const move = (x: number) => { el.scrollLeft = ((x - r.left - grab) / (w - thumb || 1)) * max; };
+    move(e.clientX);
+    t.setPointerCapture(e.pointerId);
+    t.onpointermove = (ev) => move(ev.clientX);
+    t.onpointerup = t.onpointercancel = () => { t.onpointermove = null; };
+  };
+  return (
+    <div className={`${wide ? "ca-wide" : ""}${more ? " ca-more" : ""}`}>
+      <div className="ca-hbar">
+        <button type="button" aria-label="Scroll the table left" disabled={m.left < 4} onClick={() => by(-1)}>←</button>
+        <div className="ca-htrack" ref={track} onPointerDown={drag} aria-hidden="true"><i style={{ width: `${size}%`, left: `${(m.left / (max || 1)) * (100 - size)}%` }} /></div>
+        <button type="button" aria-label="Scroll the table right" disabled={!more} onClick={() => by(1)}>More columns →</button>
+      </div>
+      <div className="ca-hwrap"><div className="ca-scroll" ref={box} role="region" aria-labelledby={labelledby} tabIndex={0}>{children}</div></div>
+    </div>
+  );
+}
+
 function Tables({ rows, ctx, id }: { rows: HtbCo[]; ctx: string; id: string }) {
   return (
     <>
       <div className="ca-card">
         <div className="ca-card-h"><h3 id={`${id}-say`}>What they say</h3><span>The words at the top of each homepage</span></div>
-        <div className="ca-scroll" role="region" aria-labelledby={`${id}-say`} tabIndex={0}>
+        <Wide labelledby={`${id}-say`}>
           <table className="ca-table t1">
             <thead><tr><th scope="col">Company</th><th scope="col">Page title</th><th scope="col">Meta description</th><th scope="col">Headline</th><th scope="col">Subheadline</th><th scope="col">Hero text (first 400 characters)</th></tr></thead>
             <tbody>{rows.map((c) => (
               <tr key={c.name}><Co c={c} ctx={ctx} /><td><Clamp text={c.title} /></td><td><Clamp text={c.meta} /></td><td className="ca-hl"><Clamp text={c.headline} /></td><td><Clamp text={c.sub} /></td><td><Clamp text={c.hero} /></td></tr>
             ))}</tbody>
           </table>
-        </div>
+        </Wide>
       </div>
       <div className="ca-card">
         <div className="ca-card-h"><h3 id={`${id}-how`}>How they say it</h3><span>Button, buzzwords, positioning, promises and customers</span></div>
-        <div className="ca-scroll" role="region" aria-labelledby={`${id}-how`} tabIndex={0}>
+        <Wide labelledby={`${id}-how`}>
           <table className="ca-table t2">
             <thead><tr><th scope="col">Company</th><th scope="col">Main button</th><th scope="col">Buzzwords</th><th scope="col">Positioning</th><th scope="col">Promises</th><th scope="col">Customers named</th></tr></thead>
             <tbody>{rows.map((c) => (
-              <tr key={c.name}><Co c={c} ctx={ctx} /><td>{c.button || <span className="ca-empty">No clear button</span>}</td><td><Tags list={c.buzz} /></td><td>{descLabel(c.desc) || <span className="ca-empty">Not stated</span>}</td><td><Tags list={c.bens} /></td><td><Clamp text={c.segs.join(", ")} /></td></tr>
+              <tr key={c.name}><Co c={c} ctx={ctx} /><td>{c.button || <span className="ca-empty">No clear button</span>}</td><td><Tags list={c.buzz} /></td><td>{c.desc ? <Clamp text={descLabel(c.desc)} /> : <span className="ca-empty">Not stated</span>}</td><td><Tags list={c.bens} /></td><td><Clamp text={c.segs.join(", ")} /></td></tr>
             ))}</tbody>
           </table>
-        </div>
+        </Wide>
       </div>
     </>
   );
