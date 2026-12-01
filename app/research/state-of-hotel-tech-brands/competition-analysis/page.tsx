@@ -25,7 +25,7 @@ export function generateMetadata(): Metadata {
 export default function Page() {
   const d = loadCompanies();
   const cats = catList(d);
-  const asOf = monthYear(d.companies.map((c) => c.read).sort().at(-1) || d.generated);
+  const asOf = monthYear(d.generated);
   return (
     <>
       <JsonLd data={[
@@ -45,12 +45,12 @@ export default function Page() {
           <a className="crumb" href={HTB_PATH}>&larr; State of Hotel Tech Brands 2027</a>
           <h1>Competition analysis</h1>
           <p className="ca-lead">Pick your category. See what every competitor says on their homepage, side by side.</p>
-          <p className="htb-facts"><span><b>{d.companies.length}</b> companies</span><span><b>{cats.length}</b> categories</span><span>Homepages read in <b>{asOf}</b></span></p>
+          <p className="htb-facts"><span><b>{d.companies.length}</b> companies</span><span><b>{cats.length}</b> categories</span><span>Updated <b>{asOf}</b></span></p>
         </div>
       </section>
       <div className="wrap">
         <Competition base={COMP_PATH} cats={cats} companies={[]} />
-        <p className="ca-foot">Text is copied from each company&apos;s public homepage as it was when we read it, and may have changed since. Buzzwords, promises and customers are counted with the published rules in <a href={HTB_PATH}>State of Hotel Tech Brands 2027</a>. Something wrong about your company? <a href="/contact">Request a correction</a>.</p>
+        <p className="ca-foot">Text is copied from each company&apos;s public homepage as it was when we read it, and may have changed since. Promises and positioning are our reading of that text, made with AI help and one fixed formula; see <a href={HTB_PATH}>State of Hotel Tech Brands 2027</a>. Something wrong about your company? <a href="/contact">Request a correction</a>.</p>
       </div>
       <Script src="/research/htb-log.js" strategy="afterInteractive" />
     </>

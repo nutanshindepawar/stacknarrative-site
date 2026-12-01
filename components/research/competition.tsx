@@ -17,8 +17,7 @@ const log = (action: string, value = "", context = "", extra?: { email?: string;
 const norm = (s: string) => s.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").trim();
 const key = (s: string) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
 const slug = (k: string) => k.replace(/_/g, "-");
-const DESC: Record<string, string> = { "OS / operating system": "Operating system" };
-const descLabel = (d: string) => (d ? DESC[d] || d.charAt(0).toUpperCase() + d.slice(1) : "");
+const descLabel = (d: string) => (d ? d.charAt(0).toUpperCase() + d.slice(1) : "");
 
 // best directory entry for what the visitor typed: a domain or a company name
 function match(q: string, dir: Dir[]): Dir | null {
@@ -44,8 +43,8 @@ const Clamp = ({ text }: { text: string }) => {
 const Tags = ({ list }: { list: string[] }) => (list.length ? <span className="ca-tags">{list.map((x) => <i key={x}>{x}</i>)}</span> : <span className="ca-empty">None counted</span>);
 const Co = ({ c, ctx }: { c: HtbCo; ctx: string }) => (
   <th scope="row" className="ca-co">
-    <a href={c.url} target="_blank" rel="noopener nofollow" onClick={() => log("company_click", c.name, ctx)}>{c.name}</a>
-    <small>{c.domain}</small>
+    {c.url ? <a href={c.url} target="_blank" rel="noopener nofollow" onClick={() => log("company_click", c.name, ctx)}>{c.name}</a> : <b>{c.name}</b>}
+    {c.url && <small>{c.domain}</small>}
   </th>
 );
 
@@ -58,18 +57,18 @@ function Tables({ rows, ctx, id }: { rows: HtbCo[]; ctx: string; id: string }) {
           <table className="ca-table t1">
             <thead><tr><th scope="col">Company</th><th scope="col">Page title</th><th scope="col">Meta description</th><th scope="col">Headline</th><th scope="col">Subheadline</th><th scope="col">Hero text (first 400 characters)</th></tr></thead>
             <tbody>{rows.map((c) => (
-              <tr key={c.domain}><Co c={c} ctx={ctx} /><td><Clamp text={c.title} /></td><td><Clamp text={c.meta} /></td><td className="ca-hl"><Clamp text={c.headline} /></td><td><Clamp text={c.sub} /></td><td><Clamp text={c.hero} /></td></tr>
+              <tr key={c.name}><Co c={c} ctx={ctx} /><td><Clamp text={c.title} /></td><td><Clamp text={c.meta} /></td><td className="ca-hl"><Clamp text={c.headline} /></td><td><Clamp text={c.sub} /></td><td><Clamp text={c.hero} /></td></tr>
             ))}</tbody>
           </table>
         </div>
       </div>
       <div className="ca-card">
-        <div className="ca-card-h"><h3 id={`${id}-how`}>How they say it</h3><span>Button, buzzwords, label, promises and customers, counted by published rules</span></div>
+        <div className="ca-card-h"><h3 id={`${id}-how`}>How they say it</h3><span>Button, buzzwords, positioning, promises and customers</span></div>
         <div className="ca-scroll" role="region" aria-labelledby={`${id}-how`} tabIndex={0}>
           <table className="ca-table t2">
-            <thead><tr><th scope="col">Company</th><th scope="col">Main button</th><th scope="col">Buzzwords in headline/hero</th><th scope="col">Calls itself</th><th scope="col">Promises</th><th scope="col">Customers named</th></tr></thead>
+            <thead><tr><th scope="col">Company</th><th scope="col">Main button</th><th scope="col">Buzzwords</th><th scope="col">Positioning</th><th scope="col">Promises</th><th scope="col">Customers named</th></tr></thead>
             <tbody>{rows.map((c) => (
-              <tr key={c.domain}><Co c={c} ctx={ctx} /><td>{c.button || <span className="ca-empty">No clear button</span>}</td><td><Tags list={c.buzz} /></td><td>{descLabel(c.desc) || <span className="ca-empty">No label</span>}</td><td><Tags list={c.bens} /></td><td><Tags list={c.segs} /></td></tr>
+              <tr key={c.name}><Co c={c} ctx={ctx} /><td>{c.button || <span className="ca-empty">No clear button</span>}</td><td><Tags list={c.buzz} /></td><td>{descLabel(c.desc) || <span className="ca-empty">Not stated</span>}</td><td><Tags list={c.bens} /></td><td><Clamp text={c.segs.join(", ")} /></td></tr>
             ))}</tbody>
           </table>
         </div>
@@ -105,8 +104,8 @@ export default function Competition({ base, cats, current, companies }: Props) {
       const miss: { q: string; why: string }[] = [];
       for (const q of qs) {
         const m = match(q, dir);
-        const co = m && m.s === "studied" ? all.companies.find((c) => c.domain === m.d) : undefined;
-        if (co) { if (!found.some((x) => x.domain === co.domain)) found.push(co); log("competitor_search", q, `found: ${co.name}`); }
+        const co = m && m.s === "studied" ? all.companies.find((c) => c.name === m.n) : undefined;
+        if (co) { if (!found.some((x) => x.name === co.name)) found.push(co); log("competitor_search", q, `found: ${co.name}`); }
         else if (m) { miss.push({ q: m.n, why: "We track this company but haven't read its homepage yet." }); log("competitor_search", q, `tracked, not read: ${m.n}`); }
         else { miss.push({ q, why: "This company isn't in our database yet." }); log("competitor_search", q, "not in database"); }
       }
@@ -185,7 +184,7 @@ export default function Competition({ base, cats, current, companies }: Props) {
           <legend>2. Your competitors <span>optional, up to 3: name or website</span></legend>
           <div className="ca-inputs">
             {inputs.map((v, i) => (
-              <input key={i} ref={i === 0 ? firstField : undefined} id={`ca-c${i + 1}`} aria-label={`Competitor ${i + 1}`} placeholder={["e.g. Cloudbeds", "e.g. mews.com", "Competitor 3"][i]} value={v}
+              <input key={i} ref={i === 0 ? firstField : undefined} id={`ca-c${i + 1}`} aria-label={`Competitor ${i + 1}`} placeholder={["e.g. Hostaway", "e.g. hotelkit.net", "Competitor 3"][i]} value={v}
                 onChange={(e) => setInputs(inputs.map((x, j) => (j === i ? e.target.value : x)))} />
             ))}
             <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Finding…" : "Show competitors"}</button>
@@ -206,10 +205,10 @@ export default function Competition({ base, cats, current, companies }: Props) {
         <section className="ca-sec" aria-labelledby="ca-all-h">
           <div className="ca-sec-h">
             <h2 id="ca-all-h">All {label} companies</h2>
-            <span>{rows.length === companies.length ? `${companies.length} companies` : `${rows.length} of ${companies.length} companies`}</span>
+            <span>{rows.length === companies.length ? `${companies.length} ${companies.length === 1 ? "company" : "companies"}` : `${rows.length} of ${companies.length} companies`}</span>
             <input className="ca-search" type="search" placeholder="Search names and homepage text" aria-label="Search this table" value={filter} onChange={(e) => onFilter(e.target.value)} />
           </div>
-          {rows.length ? <Tables rows={rows} ctx={label} id="all" /> : <p className="ca-none">No company in this category matches “{filter}”.</p>}
+          {rows.length ? <Tables rows={rows} ctx={label} id="all" /> : <p className="ca-none">{companies.length ? `No company in this category matches “${filter}”.` : "No companies here yet. They appear as we read their homepages."}</p>}
         </section>
       ) : (
         <section className="ca-sec" aria-labelledby="ca-cats-h">
@@ -217,7 +216,7 @@ export default function Competition({ base, cats, current, companies }: Props) {
           <div className="ca-grid">
             {cats.map((c) => (
               <a key={c.key} className="ca-tile" href={`${base}/${slug(c.key)}`} onClick={(e) => { e.preventDefault(); go(c.key); }}>
-                <b>{c.label}</b><span>{c.n} companies</span>
+                <b>{c.label}</b><span>{c.n} {c.n === 1 ? "company" : "companies"}</span>
               </a>
             ))}
           </div>

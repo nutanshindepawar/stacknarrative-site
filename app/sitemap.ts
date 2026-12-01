@@ -19,7 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...fixed,
     { url: `${SITE_URL}/research/state-of-hotel-tech-brands`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.9 },
     { url: `${SITE_URL}${COMP_PATH}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.85 },
-    ...catList(loadCompanies()).map((c) => ({ url: `${SITE_URL}${COMP_PATH}/${catSlug(c.key)}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.8 })),
+    ...catList(loadCompanies()).filter((c) => c.n).map((c) => ({ url: `${SITE_URL}${COMP_PATH}/${catSlug(c.key)}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.8 })),
     ...posts.map((p) => ({ url: `${SITE_URL}/blog/${p.slug}`, lastModified: p.publishedAt ? new Date(p.publishedAt) : now, changeFrequency: "monthly" as const, priority: 0.8 })),
     ...pages.map((p) => ({ url: `${SITE_URL}/${p.slug}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.6 })),
   ];

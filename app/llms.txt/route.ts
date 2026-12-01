@@ -1,6 +1,6 @@
 // /llms.txt: a plain-text guide to the site for AI assistants and answer engines.
 import { getAgents, getPosts } from "@/lib/content";
-import { COMP_PATH, catList, catSlug, htbFindings, loadCompanies, loadHtb } from "@/lib/htb";
+import { COMP_PATH, catList, catSlug, htbFindings, loadCompanies, loadHtb, monthYear } from "@/lib/htb";
 import { CONTACT_EMAIL, SITE_DESCRIPTION, SITE_NAME, SITE_URL, TOOLBOOK_URL } from "@/lib/site";
 
 export const dynamic = "force-static";
@@ -26,17 +26,17 @@ export async function GET() {
     `- [State of Hotel Tech Brands 2027](${SITE_URL}/research/state-of-hotel-tech-brands): research on how hospitality tech companies describe themselves`,
     "",
     "## Research: State of Hotel Tech Brands 2027",
-    `Independent, rule-based data on how ${f.n} hospitality tech companies describe themselves on their homepages (read ${f.asOf}). No ratings or paid placements. Source: ${SITE_URL}/research/state-of-hotel-tech-brands`,
-    `- ${f.ai.any}% mention AI on the homepage; ${f.ai.headline}% put AI in the main headline.`,
-    `- Most crowded categories: ${f.cats.slice(0, 3).map((c) => `${c.label} (${c.n} companies)`).join(", ")}.`,
-    `- Most promised results: ${f.benefits.slice(0, 3).map((b) => `${b.label} (${b.share}%)`).join(", ")}. Least promised: ${f.benefits[f.benefits.length - 1].label} (${f.benefits[f.benefits.length - 1].share}%).`,
+    `Independent data on how ${f.n} hospitality tech companies describe themselves on their homepages (updated ${monthYear(loadHtb().meta.generated)}). No ratings or paid placements. Source: ${SITE_URL}/research/state-of-hotel-tech-brands`,
+    `- ${f.ai.any}% mention AI on the first screen; ${f.ai.headline}% put AI in the main headline.`,
+    `- Categories with the most companies read so far: ${f.cats.slice(0, 3).map((c) => `${c.label} (${c.n} companies)`).join(", ")}.`,
+    `- Most common promises: ${f.promises.slice(0, 3).map((b) => `${b.label} (${b.share}%)`).join(", ")}. No clear promise: ${f.noPromise.share}%.`,
     `- ${f.outcome}% of headlines lead with a business result; ${f.problem}% open with the buyer's problem; ${f.proofNone}% show no numbers near the top of the page.`,
-    `- ${f.multi}% sell more than one type of product; ${f.allInOne}% call themselves all-in-one.`,
+    `- ${f.multi}% name more than one type of product; ${f.allInOne}% call themselves all-in-one.`,
     `- Most repeated phrases: ${f.phrases.slice(0, 5).map((p) => `"${p.phrase}" (${p.companies} companies)`).join(", ")}.`,
     "",
     "## Hotel tech competition analysis (named companies)",
-    `Homepage title, meta description, headline, subheadline, hero text, main button, buzzwords, self-label, promises and customers named, for ${co.companies.length} hospitality tech companies, by category: ${SITE_URL}${COMP_PATH}`,
-    ...catList(co).map((c) => `- [${c.label} (${c.n} companies)](${SITE_URL}${COMP_PATH}/${catSlug(c.key)}): ${co.companies.filter((x) => x.cat === c.key).map((x) => x.name).join(", ")}`),
+    `Homepage title, meta description, headline, subheadline, hero text, main button, buzzwords, positioning, promises and customers named, for ${co.companies.length} hospitality tech companies, by category: ${SITE_URL}${COMP_PATH}`,
+    ...catList(co).filter((c) => c.n).map((c) => `- [${c.label} (${c.n} companies)](${SITE_URL}${COMP_PATH}/${catSlug(c.key)}): ${co.companies.filter((x) => x.cat === c.key).map((x) => x.name).join(", ")}`),
     "",
     ...(posts.length ? ["## Blog posts", ...posts.map((p) => `- [${p.title}](${SITE_URL}/blog/${p.slug})${p.excerpt ? `: ${p.excerpt.replace(/\s+/g, " ")}` : ""}`), ""] : []),
     ...(agents.length ? ["## AI agents", ...agents.map((a) => `- ${a.name}: ${a.job.replace(/\s+/g, " ")}`), ""] : []),

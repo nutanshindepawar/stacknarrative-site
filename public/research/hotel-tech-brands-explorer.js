@@ -18,7 +18,11 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let cat = null;                       // selected category key, null = whole market
 const mine = () => cat ? C.filter(c => c.cat === cat) : C;
 const catLabel = () => cat ? L.cats[cat] : "Whole market";
-const catCounts = Object.entries(C.reduce((o, c) => (o[c.cat] = (o[c.cat] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1]);
+const catCounts = Object.keys(L.cats).map(k => [k, C.filter(c => c.cat === k).length]).sort((a, b) => b[1] - a[1]);
+const SMALL = 20;                     // below this many companies, show "3 of 8" instead of a percentage
+const cos = n => n + (n === 1 ? " company" : " companies");
+const num = p => cat && mine().length < SMALL ? `${Math.round(p * mine().length / 100)} of ${mine().length}` : p + "%";
+const ofCos = p => cat ? (mine().length < SMALL ? `${num(p)} ${esc(L.cats[cat])} companies` : `${p}% of ${esc(L.cats[cat])} companies`) : `${p}% of companies`;
 const EN = arr => arr.filter(c => c.en);
 
 /* ---------- icons ---------- */
@@ -34,6 +38,8 @@ const ICON = {
   access_inroom_tech: '<circle cx="8" cy="14" r="4"/><path d="m11 11 8-8M16 6l2 2M14 8l2 2"/>',
   workforce_training: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4.5"/>',
   data_integration: '<path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0z"/><path d="M12 16v5"/>',
+  booking_reservations: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/>',
+  other: '<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>',
   all: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || ICON.all}</svg>`;
@@ -45,10 +51,10 @@ $("lane1").innerHTML = pills.slice(0, half).join("").repeat(2);
 $("lane2").innerHTML = pills.slice(half).join("").repeat(2);
 
 /* ---------- step 1: categories ---------- */
-const maxCat = catCounts[0][1];
+const maxCat = catCounts[0][1] || 1;
 const drawCats = () => {
-  $("cats").innerHTML = `<button class="cat all" type="button" data-cat="" aria-pressed="${!cat}">${svg("all")}<span class="nm">Show the whole market</span><span class="ct">${C.length} companies</span></button>` +
-    catCounts.map(([k, n]) => `<button class="cat" type="button" data-cat="${k}" aria-pressed="${cat === k}" ${n < MIN ? "disabled title=\"Too few companies to compare yet\"" : ""}>${svg(k)}<span class="nm">${esc(L.cats[k])}</span><span class="ct">${n} companies${n < MIN ? " · too few to compare yet" : ""}</span><span class="meter"><i style="width:${n / maxCat * 100}%"></i></span></button>`).join("");
+  $("cats").innerHTML = `<button class="cat all" type="button" data-cat="" aria-pressed="${!cat}">${svg("all")}<span class="nm">Show the whole market</span><span class="ct">${cos(C.length)}</span></button>` +
+    catCounts.map(([k, n]) => `<button class="cat" type="button" data-cat="${k}" aria-pressed="${cat === k}" >${svg(k)}<span class="nm">${esc(L.cats[k])}</span><span class="ct">${cos(n)}</span><span class="meter"><i style="width:${n / maxCat * 100}%"></i></span></button>`).join("");
 };
 $("cats").addEventListener("click", e => {
   const b = e.target.closest(".cat"); if (!b || b.disabled) return;
@@ -61,13 +67,13 @@ const setCat = (k, scroll) => {
 };
 
 /* ---------- shared chart pieces ---------- */
-const nLine = (arr, market = C.length) => `<div class="n"><span>${cat && arr ? `${esc(L.cats[cat])}: ${arr.length} companies · ` : ""}Whole market: ${market} companies · Read ${fmtDate(M.captured_to)}</span><a data-method>How we count</a></div>`;
+const nLine = (arr, market = C.length) => `<div class="n"><span>${cat && arr ? `${esc(L.cats[cat])}: ${arr.length} companies · ` : ""}Whole market: ${String(market).replace(" companies", "")} companies · Updated ${fmtDate(M.generated)}</span><a data-method>How we count</a></div>`;
 const legend = () => cat ? `<div class="legend"><span><i style="background:var(--green)"></i>${esc(L.cats[cat])}</span><span><i style="background:var(--mk);opacity:.55"></i>Whole market</span></div>` : "";
 // rows: [label, mineValue%, marketValue%, extra]
 const duoBars = (rows, {unit = "%", sub = ""} = {}) => {
   const max = Math.max(1, ...rows.flatMap(r => [r[1], r[2]]));
   return `<div class="bars">${rows.map(([l, a, b, x]) => cat
-    ? `<div class="bar"><span class="lab">${esc(l)}${x ? `<br><small class="muted">${esc(x)}</small>` : ""}</span><span class="tr"><i class="a" data-w="${a / max * 100}"></i><i class="b" data-w="${b / max * 100}"></i></span><span class="val"><b>${a}${unit}</b> · ${b}${unit}</span></div>`
+    ? `<div class="bar"><span class="lab">${esc(l)}${x ? `<br><small class="muted">${esc(x)}</small>` : ""}</span><span class="tr"><i class="a" data-w="${a / max * 100}"></i><i class="b" data-w="${b / max * 100}"></i></span><span class="val"><b>${unit === "%" ? num(a) : a + unit}</b> · ${b}${unit}</span></div>`
     : `<div class="bar"><span class="lab">${esc(l)}${x ? `<br><small class="muted">${esc(x)}</small>` : ""}</span><span class="tr solo"><i class="b" data-w="${b / max * 100}"></i></span><span class="val"><b>${b}${unit}</b>${sub}</span></div>`).join("")}</div>`;
 };
 const soloBars = (rows, hlKey) => {     // rows: [key, label, value, valueText]
@@ -92,7 +98,7 @@ const donut = (parts, center, sub) => {   // parts: [[label, value, color]]
   const arcs = parts.map(([l, v, col]) => { const len = v / tot * L2; const s = `<circle r="${r}" cx="66" cy="66" stroke="${col}" data-len="${len}" data-off="${-off}" stroke-dasharray="0 ${L2}" stroke-dashoffset="${-off}"><title>${esc(l)}: ${Math.round(v / tot * 100)}%</title></circle>`; off += len; return s; }).join("");
   return `<div class="donut"><svg viewBox="0 0 132 132"><circle r="${r}" cx="66" cy="66" stroke="var(--soft)"></circle>${arcs}</svg><div class="ctr"><b>${center}</b></div><span class="cap">${esc(sub)}</span></div>`;
 };
-const card = (q, title, why, body, foot, wide) => `<article class="card${wide ? " wide" : ""}"><p class="q">${esc(q)}</p><h3>${title}</h3>${why ? `<p class="why">${why}</p>` : ""}${body}${foot}</article>`;
+const card = (q, title, why, body, foot, wide) => { if (!C.length || (cat && !mine().length && !["How crowded is it?", "Who leans on buzzwords?", "Across the whole market"].includes(q))) title = `No data yet${cat ? ` for ${esc(L.cats[cat])}` : ""}`; return `<article class="card${wide ? " wide" : ""}"><p class="q">${esc(q)}</p><h3>${title}</h3>${why ? `<p class="why">${why}</p>` : ""}${body}${foot}</article>`; };
 const top = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1]);
 const shareBy = (arr, listFn) => { const o = {}; arr.forEach(c => [].concat(listFn(c)).forEach(v => o[v] = (o[v] || 0) + 1)); return o; };
 
@@ -109,31 +115,32 @@ const drawSnap = () => {
   const share = Math.round(A.length / C.length * 100);
   $("snapTitle").textContent = cat ? `${L.cats[cat]} vs the whole market` : "The whole market at a glance";
   $("snapLeg").innerHTML = legend();
+  const pk = f => cat && A.length < SMALL ? [count(A, f), ` of ${A.length}`] : [pct(A, f), "%"];
   const k = [
-    [A.length, "", cat ? "companies in your category" : "companies studied", cat ? `out of <b>${C.length}</b> in the market` : `out of <b>${M.tracked}</b> tracked so far`],
-    [cat ? share : catCounts.length, cat ? "%" : "", cat ? "share of the market" : "product categories", cat ? `<b>#${catCounts.findIndex(x => x[0] === cat) + 1}</b> most crowded of ${catCounts.length}` : `largest: <b>${esc(L.cats[catCounts[0][0]])}</b>`],
-    [pct(A, c => c.n >= 2), "%", "sell more than one product", cat ? `market: <b>${pct(C, c => c.n >= 2)}%</b>` : "e.g. PMS + booking engine"],
-    [pct(A, c => c.ai !== "none"), "%", "mention AI on the homepage", cat ? `market: <b>${pct(C, c => c.ai !== "none")}%</b>` : `<b>${pct(C, c => c.ai === "headline")}%</b> put it in the headline`],
+    [A.length, "", cat ? "companies in your category" : "companies studied", cat ? `out of <b>${C.length}</b> read so far` : "homepages read so far"],
+    [cat ? share : catCounts.length, cat ? "%" : "", cat ? "share of companies read so far" : "product categories", cat ? `<b>${A.length}</b> of ${C.length} companies` : `most companies so far: <b>${esc(L.cats[catCounts[0][0]])}</b>`],
+    [pk(c => c.n >= 2)[0], pk(c => c.n >= 2)[1], "name more than one product", cat ? `market: <b>${pct(C, c => c.n >= 2)}%</b>` : "e.g. PMS + booking engine"],
+    [pk(c => c.ai !== "none")[0], pk(c => c.ai !== "none")[1], "mention AI at the top of the homepage", cat ? `market: <b>${pct(C, c => c.ai !== "none")}%</b>` : `<b>${pct(C, c => c.ai === "headline")}%</b> put it in the headline`],
   ];
   $("kpis").innerHTML = k.map(([v, s, l, c]) => `<div class="kpi"><span class="v" data-v="${v}" data-s="${s}">0${s}</span><span class="l">${l}</span><span class="c">${c}</span></div>`).join("");
   R.querySelectorAll("#kpis .v").forEach(countUp);
   const rows = [
     ["Mention AI", A, c => c.ai !== "none"],
     ["Lead the headline with a business result", EN(A), c => c.lead === "outcome", EN(C)],
-    ["Sell more than one type of product", A, c => c.n >= 2],
+    ["Name more than one type of product", A, c => c.n >= 2],
     ["Call themselves all-in-one", A, c => c.aio],
     ["Back claims with numbers or customer counts", A, c => c.num || c.cust],
   ];
   const HINT = {
-    "Mention AI": "AI words anywhere on the homepage",
+    "Mention AI": "The word AI in the first screen of the homepage",
     "Lead the headline with a business result": "e.g. \"Grow direct bookings\" rather than a feature or slogan",
-    "Sell more than one type of product": "e.g. a PMS plus a booking engine and channel manager",
-    "Call themselves all-in-one": "\"all-in-one\", \"one platform\" or \"unified\" near the top",
+    "Name more than one type of product": "e.g. a PMS plus a booking engine and channel manager",
+    "Call themselves all-in-one": "\"all-in-one\", \"one platform\" or \"unified\" in the title, description, first screen or other categories",
     "Back claims with numbers or customer counts": "e.g. \"2,000+ hotels\" or \"30% more bookings\""
   };
   $("vs").innerHTML = rows.map(([l, arr, f, mk]) => {
     const a = pct(arr, f), b = pct(mk || C, f);
-    return `<div class="vsrow"><span>${esc(l)}<small class="hint">${HINT[l] || ""}</small></span><span class="duo">${cat ? `<i class="a" style="width:0" data-w="${a}"></i><i class="b" style="width:0" data-w="${b}"></i>` : `<i class="b" style="width:0;top:6px;height:10px;opacity:1" data-w="${b}"></i>`}</span><span class="nums">${cat ? `<b>${a}%</b> · ${b}%` : `<b>${b}%</b>`}</span></div>`;
+    return `<div class="vsrow"><span>${esc(l)}<small class="hint">${HINT[l] || ""}</small></span><span class="duo">${cat ? `<i class="a" style="width:0" data-w="${a}"></i><i class="b" style="width:0" data-w="${b}"></i>` : `<i class="b" style="width:0;top:6px;height:10px;opacity:1" data-w="${b}"></i>`}</span><span class="nums">${cat ? `<b>${num(a)}</b> · ${b}%` : `<b>${b}%</b>`}</span></div>`;
   }).join("");
   grow($("vs"));
 };
@@ -161,9 +168,8 @@ const P = {};
 P.products = () => {
   const A = mine();
   const big = catCounts[0];
-  const crowd = soloBars(catCounts.map(([k, n]) => [k, L.cats[k], n, `<b>${n}</b> · ${Math.round(n / C.length * 100)}%`]), cat);
-  const rank = cat ? catCounts.findIndex(x => x[0] === cat) + 1 : 0;
-  const t1 = cat ? `${esc(L.cats[cat])} is the #${rank} most crowded category, with ${A.length} companies` : `${esc(L.cats[big[0]])} is the most crowded category, with ${big[1]} companies`;
+  const crowd = soloBars(catCounts.map(([k, n]) => [k, L.cats[k], n, `<b>${n}</b> · ${Math.round(n / (C.length || 1) * 100)}%`]), cat);
+  const t1 = cat ? `${esc(L.cats[cat])} has ${A.length} of the ${C.length} companies read so far` : `${esc(L.cats[big[0]])} has the most companies so far: ${big[1]} of ${C.length}`;
   // pairs
   const pairs = {};
   A.forEach(c => { const s = [...c.subs].sort(); for (let i = 0; i < s.length; i++) for (let j = i + 1; j < s.length; j++) { const k = s[i] + "|" + s[j]; pairs[k] = (pairs[k] || 0) + 1; } });
@@ -178,21 +184,21 @@ P.products = () => {
   // segments
   const segKeys = Object.keys(L.segs);
   const segRows = segKeys.map(k => [L.segs[k], pct(A, c => c.segs.includes(k)), pct(C, c => c.segs.includes(k))]).sort((a, b) => (cat ? b[1] - a[1] : b[2] - a[2]));
-  const t4 = `${esc(segRows[0][0])} are the customers mentioned most${cat ? ` by ${esc(L.cats[cat])} companies` : ""}`;
+  const t4 = `${esc(segRows[0][0])} are the customers named most${cat ? ` by ${esc(L.cats[cat])} companies` : ""}`;
   return card("How crowded is it?", t1, "Companies grouped by the main product their homepage describes.", crowd, nLine(null)) +
-    card("Specialist or all-in-one?", `${multiA}% ${cat ? `of ${esc(L.cats[cat])} companies` : "of companies"} sell more than one product`, "Count of the different product types each homepage names.", donuts, nLine(A)) +
-    card("What gets sold together?", t2, `Product pairs named on the same homepage${cat ? `, within ${esc(L.cats[cat])}` : ""}.`, pairRows.length ? soloBars(pairRows) : `<p class="empty">Too few companies sell more than one product here.</p>`, nLine(A)) +
-    card("Who are they selling to?", t4, "Share of homepages that mention each type of property anywhere on the page.", legend() + duoBars(segRows), nLine(A));
+    card("Specialist or all-in-one?", `${ofCos(multiA)} name more than one product`, "Count of the different product types named at the top of each homepage.", donuts, nLine(A)) +
+    card("What gets sold together?", t2, `Product pairs named on the same homepage${cat ? `, within ${esc(L.cats[cat])}` : ""}.`, pairRows.length ? soloBars(pairRows) : `<p class="empty">Too few companies name more than one product here.</p>`, nLine(A)) +
+    card("Who are they selling to?", t4, "Share of homepages that name each type of property as a customer.", legend() + duoBars(segRows), nLine(A));
 };
 P.promise = () => {
   const A = mine();
   const benRows = Object.keys(L.bens).map(k => [L.bens[k], pct(A, c => c.bens.includes(k)), pct(C, c => c.bens.includes(k))]).sort((a, b) => (cat ? b[1] - a[1] : b[2] - a[2]));
-  const lo = [...benRows].sort((a, b) => (cat ? a[1] - b[1] : a[2] - b[2]))[0];
-  const t1 = `${esc(benRows[0][0])} is the most promised result. ${esc(lo[0])} is the rarest, at ${cat ? lo[1] : lo[2]}%`;
+  const real = benRows.filter(x => x[0] !== L.bens.none), lo = real[real.length - 1];
+  const t1 = `${esc(real[0][0])} is the most common promise. ${esc(lo[0])} is the rarest, at ${cat ? num(lo[1]) : lo[2] + "%"}`;
   const leadKeys = ["outcome", "technology", "feature", "problem", "other"];
   const AE = EN(A), CE = EN(C);
   const lo2 = pct(AE, c => c.lead === "outcome");
-  const t2 = `${lo2}% ${cat ? `of ${esc(L.cats[cat])} headlines` : "of headlines"} lead with a business result`;
+  const t2 = `${cat ? `${num(lo2)} ${mine().length < SMALL ? "" : "of "}${esc(L.cats[cat])} headlines` : `${lo2}% of headlines`} lead with a business result`;
   const leadStack = stack(leadKeys, L.leads, cat ? [[L.cats[cat], AE, c => c.lead], ["Whole market", CE, c => c.lead]] : [["Whole market", CE, c => c.lead]]);
   const proofKey = c => c.cust ? "cust" : c.num ? "num" : "none";
   const pp = arr => [["Customer count", count(arr, c => proofKey(c) === "cust"), "var(--green)"], ["Other numbers", count(arr, c => proofKey(c) === "num"), "var(--mk)"], ["No numbers", count(arr, c => proofKey(c) === "none"), "var(--soft)"]];
@@ -200,10 +206,10 @@ P.promise = () => {
   const proof = `<div class="donuts">${donut(pp(A), (100 - none) + "%", cat ? L.cats[cat] : "Whole market")}${cat ? donut(pp(C), (100 - pct(C, c => proofKey(c) === "none")) + "%", "Whole market") : ""}<div class="legend" style="display:grid;gap:6px"><span><i style="background:var(--green)"></i>Customer count ("2,000+ hotels")</span><span><i style="background:var(--mk)"></i>Other numbers ("30% more")</span><span><i style="background:var(--soft);outline:1px solid var(--line)"></i>No numbers near the top</span></div></div>`;
   const BTN = {book_demo: "Book a demo", learn_more: "Learn more", other: "Other wording", none: "No clear button", sign_up: "Sign up / get started", free_trial: "Start a free trial", see_pricing: "See pricing", contact_sales: "Contact sales", download: "Download"};
   const btnRows = Object.keys(BTN).map(k => [BTN[k], pct(A, c => c.btn === k), pct(C, c => c.btn === k)]).filter(r => r[1] || r[2]).sort((a, b) => (cat ? b[1] - a[1] : b[2] - a[2])).slice(0, 7);
-  return card("What do they promise?", t1, "Results promised in the title, headline and hero text.", legend() + duoBars(benRows), nLine(A), true) +
-    card("Features or outcomes?", t2, "What the headline leads with, decided by written word rules.", leadStack, nLine(AE, CE.length + " English-language")) +
-    card("Do they prove it?", `${none}% show no numbers near the top of the page`, "Customer counts or other figures in the headline and hero.", proof, nLine(A)) +
-    card("What do they ask you to do?", `"${esc(btnRows[0][0])}" is the most common first button`, "The main button next to the headline.", legend() + duoBars(btnRows), nLine(A), true);
+  return card("What do they promise?", t1, "Main promise plus up to two secondary promises in the headline, subheadline and hero text. A company can count in up to three rows.", legend() + duoBars(benRows), nLine(A), true) +
+    card("Features or outcomes?", t2, "What the headline leads with, decided by written word rules.", leadStack, nLine(AE, CE.length + " companies")) +
+    card("Do they prove it?", `${ofCos(none)} show no numbers near the top of the page`, "Customer counts or other figures in the headline and hero.", proof, nLine(A)) +
+    card("What do they ask you to do?", `"${esc((btnRows.find(x => !["Other wording", "No clear button"].includes(x[0])) || btnRows[0] || [""])[0])}" is the most common standard button`, "The primary button next to the headline.", legend() + duoBars(btnRows), nLine(A), true);
 };
 let langMode = "phrases";
 P.language = () => {
@@ -213,53 +219,55 @@ P.language = () => {
   if (langMode === "phrases") {
     const rows = D.phrases.map(p => ({p: p.p, co: p.co.filter(i => idx.has(i)).length, all: p.co.length, uses: p.uses})).filter(r => r.co >= (cat ? 2 : 3)).sort((a, b) => b.co - a.co || b.all - a.all).slice(0, 12);
     title = rows.length ? `"${esc(rows[0].p)}" is the phrase ${cat ? `${esc(L.cats[cat])} companies` : "companies"} repeat most` : "No repeated phrases yet";
-    why = "Two- and three-word phrases in headlines and hero text. Bars show how many companies use each one; the gray figure shows total uses across the market.";
+    why = "Two- and three-word phrases in headlines and hero text. Bars show how many companies use each one; the gray figure shows total uses across the market. \"All-in-one\" is also counted in the page title, description and other categories.";
     body = soloBars(rows.map(r => [r.p, r.p, r.co, `<b>${r.co}</b> cos. · <span title="total uses in the market">${r.uses}×</span>`]));
   } else {
     const fam = langMode;
     const terms = D.terms.filter(t => t.family === fam).map(t => t.term);
-    const rows = terms.map(t => [t, pct(A, c => c.termsAny.includes(t)), pct(C, c => c.termsAny.includes(t))]).filter(r => r[1] || r[2]).sort((a, b) => (cat ? b[1] - a[1] : b[2] - a[2])).slice(0, 10);
-    title = rows.length ? `"${esc(rows[0][0])}" appears on ${cat ? rows[0][1] : rows[0][2]}% of homepages` : "None found";
-    why = "Share of homepages using each word anywhere on the page.";
+    const rows = terms.map(t => [t, pct(A, c => c.termsAny.includes(t)), pct(C, c => c.termsAny.includes(t))]).filter(r => r[1] || r[2] || ["all-in-one", "unified", "seamless"].includes(r[0])).sort((a, b) => (cat ? b[1] - a[1] || b[2] - a[2] : b[2] - a[2])).slice(0, 14);
+    title = rows.length ? `"${esc(rows[0][0])}" appears on ${cat ? num(rows[0][1]) : rows[0][2] + "%"}${cat && mine().length < SMALL ? "" : " of"} homepages` : "None found";
+    why = fam === "ai" ? "Share of homepages using each word on the first screen." : "Share of companies using each word in the page title, description, headline, subheadline, hero text or other categories.";
     body = legend() + duoBars(rows);
   }
   const modes = [["phrases", "Phrases"], ["hype", "Buzzwords"], ["ai", "AI words"], ["simplicity", "Simplicity"], ["action_verbs", "Action verbs"]];
   const seg = `<div class="seg" role="group" aria-label="Word type">${modes.map(([k, l]) => `<button type="button" data-lang="${k}" aria-pressed="${k === langMode}">${l}</button>`).join("")}</div>`;
-  const aiKeys = ["headline", "hero", "lower", "none"];
-  const aiLab = {headline: "In the headline", hero: "Just below it", lower: "Lower on the page", none: "Not at all"};
+  const aiKeys = ["headline", "hero", "none"];
+  const aiLab = {headline: "In the headline", hero: "Elsewhere on the first screen", none: "Not on the first screen"};
   const AIh = pct(A, c => c.ai === "headline");
   const aiStack = stack(aiKeys, aiLab, cat ? [[L.cats[cat], A, c => c.ai], ["Whole market", C, c => c.ai]] : [["Whole market", C, c => c.ai]]);
   const DESC = {platform: "Platform", software: "Software", solution: "Solution", system: "System", tool: "Tool", partner: "Partner", app: "App", suite: "Suite", none: "None of these"};
   const dRows = Object.keys(DESC).map(k => [DESC[k], pct(A, c => c.desc === k), pct(C, c => c.desc === k)]).filter(r => r[1] || r[2]).sort((a, b) => (cat ? b[1] - a[1] : b[2] - a[2])).slice(0, 7);
-  return card("Which words repeat?", title, why, seg + body, nLine(AE, EN(C).length + " English-language"), true) +
-    card("Where does AI show up?", `${AIh}% put AI in the headline; ${pct(A, c => c.ai === "none")}% never mention it`, "The highest place on the homepage where AI words appear.", aiStack, nLine(A)) +
-    card("What do they call themselves?", `"${esc(dRows[0][0])}" is the favorite self-description`, "The word used most for the product in the title, headline and hero.", legend() + duoBars(dRows), nLine(A));
+  return card("Which words repeat?", title, why, seg + body, nLine(AE, EN(C).length + " companies"), true) +
+    card("Where does AI show up?", `${ofCos(AIh)} put AI in the headline; ${num(pct(A, c => c.ai === "none"))} don't mention it on the first screen`, "Where the word AI appears on the first screen.", aiStack, nLine(A)) +
+    card("What do they call themselves?", `"${esc((dRows.find(x => x[0] !== "None of these") || dRows[0] || [""])[0])}" is the favorite self-description`, "The word used most for the product in the title, headline and hero.", legend() + duoBars(dRows), nLine(A));
 };
 P.similar = () => {
-  const keys = catCounts.filter(([, n]) => n >= MIN).map(([k]) => k);
+  const keys = catCounts.filter(([k]) => D.sim[k + "|" + k] != null).map(([k]) => k);
+  if (!keys.length) return card("Which categories sound most alike?", "No data yet", "At least one category needs three companies before wording can be compared.", "", nLine(null), true);
+  const hasMe = !cat || keys.includes(cat);
   const S = (a, b) => D.sim[[a, b].sort().join("|")];
   const idxOf = k => (S(k, k) || 0) / D.sim_avg;
   const rank = keys.map(k => [k, L.cats[k], idxOf(k)]).sort((a, b) => b[2] - a[2]);
   const r = rank.map(([k, l, v]) => [k, l, v, `<b>${v.toFixed(1)}×</b>`]);
   const pos = cat ? rank.findIndex(x => x[0] === cat) + 1 : 0;
-  const t1 = cat ? `${esc(L.cats[cat])} companies sound ${idxOf(cat).toFixed(1)}× more alike than two random companies (#${pos} of ${rank.length})` : `${esc(rank[0][1])} companies sound the most alike: ${rank[0][2].toFixed(1)}× more than two random companies`;
+  const t1 = !hasMe ? `No data yet: ${esc(L.cats[cat])} needs at least 3 companies to compare` : cat ? `${esc(L.cats[cat])} companies sound ${idxOf(cat).toFixed(1)}× more alike than two random companies (#${pos} of ${rank.length})` : `${esc(rank[0][1])} companies sound the most alike: ${rank[0][2].toFixed(1)}× more than two random companies`;
   const vals = keys.flatMap(a => keys.map(b => S(a, b) || 0));
-  const max = Math.max(...vals), minv = Math.min(...vals.filter(v => v > 0));
-  const short = k => L.cats[k].replace(" software", "").replace("Revenue management & pricing", "Revenue & pricing").replace("Locks & in-room tech", "Locks & in-room");
+  const max = Math.max(...vals), minv = Math.min(...vals.filter(v => v > 0), max);
+  const short = k => L.cats[k].replace(" software", "").replace("Distribution & Channel Manager", "Distribution").replace("Booking & Reservations", "Booking").replace("Revenue management & pricing", "Revenue & pricing").replace("Locks & in-room tech", "Locks & in-room");
   let h = `<div class="heat" style="grid-template-columns:minmax(92px,auto) repeat(${keys.length},minmax(0,1fr))"><span></span>${keys.map(k => `<span class="h x${k === cat ? " me" : ""}">${esc(short(k))}</span>`).join("")}`;
   keys.forEach(a => {
     h += `<span class="h${a === cat ? " me" : ""}">${esc(short(a))}</span>`;
     keys.forEach(b => {
-      const v = S(a, b) || 0, t = (v - minv) / (max - minv || 1), x = v / D.sim_avg;
+      const raw = S(a, b), v = raw || 0, t = (v - minv) / (max - minv || 1), x = v / D.sim_avg;
       const hot = cat && (a === cat || b === cat);
-      h += `<span class="c" style="background:color-mix(in srgb,${hot ? "var(--green)" : "var(--mk)"} ${Math.round(8 + Math.max(0, t) * 82)}%,transparent);color:${t > .55 ? (hot ? "#232323" : "var(--bg)") : "var(--ink)"}" data-tip="${esc(L.cats[a])} × ${esc(L.cats[b])}: ${x.toFixed(1)}× the average pair">${x.toFixed(1)}</span>`;
+      h += `<span class="c" style="background:color-mix(in srgb,${hot ? "var(--green)" : "var(--mk)"} ${Math.round(8 + Math.max(0, t) * 82)}%,transparent);color:${t > .55 ? (hot ? "#232323" : "var(--bg)") : "var(--ink)"}" data-tip="${esc(L.cats[a])} × ${esc(L.cats[b])}: ${raw == null ? "not enough companies yet" : x.toFixed(1) + "× the average pair"}">${raw == null ? "–" : x.toFixed(1)}</span>`;
     });
   });
   h += "</div>";
   let bestPair = null;
   keys.forEach((a, i) => keys.slice(i + 1).forEach(b => { const v = S(a, b) || 0; if (!bestPair || v > bestPair[2]) bestPair = [a, b, v]; }));
   // generic
-  const g = keys.map(k => { const arr = C.filter(c => c.cat === k && c.gen != null); return [k, L.cats[k], arr.reduce((a, c) => a + c.gen, 0) / (arr.length || 1)]; }).sort((a, b) => b[2] - a[2]);
+  const g = catCounts.filter(([, n]) => n >= 3).map(([k]) => k).map(k => { const arr = C.filter(c => c.cat === k && c.gen != null); return [k, L.cats[k], arr.reduce((a, c) => a + c.gen, 0) / (arr.length || 1)]; }).sort((a, b) => b[2] - a[2]);
   const gRows = g.map(([k, l, v]) => [k, l, v, `<b>${v.toFixed(1)}</b> per 100 words`]);
   // twins
   const A = mine().filter(c => c.twin != null);
@@ -267,10 +275,10 @@ P.similar = () => {
   const med = tw[tw.length >> 1] || 0;
   const bins = [[0, 10], [10, 15], [15, 20], [20, 25], [25, 30], [30, 101]];
   const binRows = bins.map(([lo, hi]) => [`${lo}–${hi > 100 ? 100 : hi}`, lo === 30 ? "30 or more (close look-alike)" : lo === 0 ? "Under 10 (very distinct)" : `${lo}–${hi}`, count(A, c => c.twin >= lo && c.twin < hi), ""]).map(r => [r[0], r[1], r[2], `<b>${r[2]}</b> · ${Math.round(r[2] / (A.length || 1) * 100)}%`]);
-  const cA = card("Which categories sound most alike?", t1, "How much the headline and hero wording of companies in the same category overlaps. 1.0× = the overlap of two random companies.", soloBars(r, cat), nLine(null, M.similarity_n + " English-language"));
-  const cB = card("Where do categories blur together?", cat ? `How ${esc(L.cats[cat])} wording overlaps with every other category` : `${esc(L.cats[bestPair[0]])} and ${esc(L.cats[bestPair[1]])} blur together the most`, "Higher numbers mean the two categories describe themselves with more of the same words. Hover a square for details.", h, nLine(null, M.similarity_n + " English-language"), true);
+  const cA = card("Which categories sound most alike?", t1, "How much the headline and hero wording of companies in the same category overlaps. 1.0× = the overlap of two random companies.", soloBars(r, cat), nLine(null, M.similarity_n + " companies"));
+  const cB = card("Where do categories blur together?", keys.length < 2 ? "No data yet: at least two categories need three companies" : cat ? `How ${esc(L.cats[cat])} wording overlaps with every other category` : `${esc(L.cats[(bestPair || keys)[0]])} and ${esc(L.cats[(bestPair || keys)[1] || keys[0]])} blur together the most`, "Higher numbers mean the two categories describe themselves with more of the same words. Hover a square for details.", h, nLine(null, M.similarity_n + " companies"), true);
   const cC = card("Who leans on buzzwords?", `${esc(g[0][1])} homepages use the most buzzwords`, "Buzzwords (seamless, powerful, easy, AI-powered…) per 100 words of hero text.", soloBars(gRows, cat), nLine(null), true);
-  const cD = card("Does each company have a look-alike?", `Half of ${cat ? esc(L.cats[cat]) + " companies" : "all companies"} share less than ${med}% wording with their closest match`, "Each company's overlap with the single most similar homepage in the market, from 0 (nothing shared) to 100 (identical).", soloBars(binRows), nLine(A, M.similarity_n + " English-language"));
+  const cD = card("Does each company have a look-alike?", A.length < 3 ? "No data yet: at least 3 companies are needed" : `Half of ${cat ? esc(L.cats[cat]) + " companies" : "all companies"} share less than ${med}% wording with their closest match`, "Each company's overlap with the single most similar homepage in the market, from 0 (nothing shared) to 100 (identical).", soloBars(binRows), nLine(A, M.similarity_n + " companies"));
   return cA + cD + cB + cC;
 };
 P.gaps = () => {
@@ -279,25 +287,25 @@ P.gaps = () => {
   const cards = [];
   if (ok) {
     const cand = [
-      ...Object.keys(L.bens).map(k => ["Rarely promised", L.bens[k], pct(A, c => c.bens.includes(k)), pct(C, c => c.bens.includes(k)), "of homepages promise this"]),
-      ...Object.keys(L.segs).map(k => ["Rarely addressed", L.segs[k], pct(A, c => c.segsHero.includes(k)), pct(C, c => c.segsHero.includes(k)), "name these customers near the top"]),
+      ...Object.keys(L.bens).filter(k => k !== "none").map(k => ["Rarely promised", L.bens[k], pct(A, c => c.bens.includes(k)), pct(C, c => c.bens.includes(k)), "of homepages promise this"]),
+      ...Object.keys(L.segs).map(k => ["Rarely addressed", L.segs[k], pct(A, c => c.segsHero.includes(k)), pct(C, c => c.segsHero.includes(k)), "name these customers"]),
       ["Rarely proven", "Numbers or customer counts", pct(A, c => c.num || c.cust), pct(C, c => c.num || c.cust), "back claims with numbers"],
       ["Rarely outcome-led", "Headlines that lead with a result", pct(EN(A), c => c.lead === "outcome"), pct(EN(C), c => c.lead === "outcome"), "lead with a business result"],
     ].map(x => [...x, x[3] - x[2]]).filter(x => x[5] >= 15).sort((a, b) => b[5] - a[5]).slice(0, 6);
-    cand.forEach(([t, l, a, b, verb]) => cards.push(`<div class="gap"><p class="t">${t}</p><p class="big">${esc(l)}</p><p class="muted" style="font-size:14px">Only <b>${a}%</b> of ${esc(L.cats[cat])} companies ${verb}, against <b>${b}%</b> of the whole market.</p><div class="mini">${duoMini(a, b)}</div></div>`));
+    cand.forEach(([t, l, a, b, verb]) => cards.push(`<div class="gap"><p class="t">${t}</p><p class="big">${esc(l)}</p><p class="muted" style="font-size:14px">Only <b>${num(a)}</b> ${mine().length < SMALL ? "" : "of "}${esc(L.cats[cat])} companies ${verb}, against <b>${b}%</b> of the whole market.</p><div class="mini">${duoMini(a, b)}</div></div>`));
   }
   // market-wide rarities (always shown)
-  const benLow = Object.keys(L.bens).map(k => [L.bens[k], pct(C, c => c.bens.includes(k))]).sort((a, b) => a[1] - b[1]).slice(0, 2);
+  const benLow = Object.keys(L.bens).filter(k => k !== "none").map(k => [L.bens[k], pct(C, c => c.bens.includes(k))]).sort((a, b) => a[1] - b[1]).slice(0, 2);
   const segLow = Object.keys(L.segs).map(k => [L.segs[k], pct(C, c => c.segsHero.includes(k))]).sort((a, b) => a[1] - b[1]).slice(0, 2);
   const market = [
-    ["Least promised in the market", benLow[0][0], `Only <b>${benLow[0][1]}%</b> of homepages promise it. ${esc(benLow[1][0])} is next, at ${benLow[1][1]}%.`],
-    ["Least addressed customers", segLow[0][0], `Only <b>${segLow[0][1]}%</b> of homepages name them near the top. ${esc(segLow[1][0])}: ${segLow[1][1]}%.`],
+    ["Least promised in the market", benLow[0][0], `Only <b>${benLow[0][1]}%</b> of homepages promise it (${count(C, c => c.bens.includes(Object.keys(L.bens).find(k => L.bens[k] === benLow[0][0])))} of ${C.length}). ${esc(benLow[1][0])} is next, at ${benLow[1][1]}%.`],
+    ["Least addressed customers", segLow[0][0], `Only <b>${segLow[0][1]}%</b> of companies name them. ${esc(segLow[1][0])}: ${segLow[1][1]}%.`],
     ["Least used headline approach", L.leads.problem, `Only <b>${pct(EN(C), c => c.lead === "problem")}%</b> of headlines open with the problem the buyer has.`],
   ];
-  const spec = [["Names a customer type near the top", c => c.spec.seg], ["Gives a result in numbers (\"30% more\")", c => c.spec.num], ["Names a concrete product in the headline", c => c.spec.cap]].map(([l, f]) => [l, pct(A, f), pct(C, f)]);
-  return `${ok ? card("Your category", cards.length ? `Where ${esc(L.cats[cat])} companies say less than the market` : `${esc(L.cats[cat])} companies cover the same ground as the market`, cards.length ? "Themes at least 15 points less common in your category than in the whole market. These are less common in this sample, worth investigating, not proven opportunities." : "No theme is 15 or more points less common here than in the whole market.", cards.length ? `<div class="gaps">${cards.join("")}</div>` : "", nLine(A), true) : `<div class="empty card wide in" style="opacity:1;transform:none">Pick a category at the top to see where it says less than the market. Below are the gaps across the whole market.</div>`}` +
+  const spec = [["Names the customers it serves", c => c.spec.seg], ["Gives a result in numbers (\"30% more\")", c => c.spec.num], ["Names a concrete product in the headline", c => c.spec.cap]].map(([l, f]) => [l, pct(A, f), pct(C, f)]);
+  return `${ok ? card("Your category", cards.length ? `Where ${esc(L.cats[cat])} companies say less than the market` : `${esc(L.cats[cat])} companies cover the same ground as the market`, cards.length ? "Themes at least 15 points less common in your category than in the whole market. These are less common in this sample, worth investigating, not proven opportunities." : "No theme is 15 or more points less common here than in the whole market.", cards.length ? `<div class="gaps">${cards.join("")}</div>` : "", nLine(A), true) : `<div class="empty card wide in" style="opacity:1;transform:none">${cat ? `${esc(L.cats[cat])} has ${cos(A.length)} so far. At least ${MIN} are needed to see where it says less than the market.` : "Pick a category at the top to see where it says less than the market."} Below are the gaps across the whole market.</div>`}` +
     card("Across the whole market", "What almost nobody says", "The least common themes across every homepage in this study.", `<div class="gaps">${market.map(([t, l, x]) => `<div class="gap"><p class="t">${esc(t)}</p><p class="big">${esc(l)}</p><p class="muted" style="font-size:14px">${x}</p></div>`).join("")}</div>`, nLine(null), true) +
-    card("How specific are they?", `Only ${spec[1][1]}% ${cat ? `of ${esc(L.cats[cat])} companies ` : ""}put a number on the result they promise`, "Specific homepages name who they serve, give a number and name the product.", legend() + duoBars(spec), nLine(A), true);
+    card("How specific are they?", `Only ${ofCos(spec[1][1])} put a number near the result they promise`, "Specific homepages name who they serve, give a number and name the product.", legend() + duoBars(spec), nLine(A), true);
 };
 const duoMini = (a, b) => `<div class="duo" style="height:22px"><i class="a" style="width:0" data-w="${a}"></i><i class="b" style="width:0" data-w="${b}"></i></div>`;
 
@@ -336,15 +344,16 @@ const plain = w => w.replace(/\b|\u0008/g, "").replace(/\[([a-z])([a-z])\]/g, "$
 const words = v => v.map(plain).filter(Boolean).join(" · ");
 const list = o => Object.entries(o).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(words(v))}</li>`).join("");
 $("methodBody").innerHTML = `<button class="x" type="button" aria-label="Close" data-close>✕</button>
-  <div><p class="kicker">How we count</p><h2 style="margin-top:6px">Every number comes from written rules</h2></div>
-  <p>We read the public homepages of ${M.studied} hospitality tech companies in ${fmtDate(M.captured_to)}, out of ${M.tracked} companies we track. A company is included once its homepage is confirmed as hospitality tech and its main product is clear. Nobody, human or AI, scores or rates any company.</p>
-  <div><h3>Categories</h3><p>Each company's main category comes from the product words on its homepage, weighted by where they appear (title and headline count most). Categories with fewer than ${MIN} companies are listed but not compared.</p></div>
-  <div><h3>Customers they target</h3><ul>${list(Object.fromEntries(Object.entries(D.rules.segments).map(([k, v]) => [L.segs[k], v])))}</ul></div>
-  <div><h3>Results they promise</h3><p>Looked for in the title, meta description, headline, subheadline and hero text.</p><ul>${list(Object.fromEntries(Object.entries(D.rules.benefits).map(([k, v]) => [L.bens[k], v])))}</ul></div>
-  <div><h3>What the headline leads with</h3><p>The headline and subheadline get the first type that matches, in this order. Anything else counts as a brand line or slogan. English homepages only.</p><ul>${D.rules.lead.map(r => `<li><b>${esc(L.leads[r.type])}</b>: ${esc(words(r.words))}</li>`).join("")}</ul></div>
-  <div><h3>Phrases and words</h3><p>Phrases are two- and three-word sequences in headline and hero text, shown only when at least 3 companies use them. We always show both the number of companies using a phrase and its total uses. Company names are removed first.</p></div>
-  <div><h3>How alike they sound</h3><p>Each homepage's headline and hero text becomes a weighted word list (rare shared words count more than common ones). Every pair of companies is compared, and categories are scored against the average pair across the market (${M.similarity_n} English homepages with enough text).</p></div>
-  <div><h3>What is not included yet</h3><p>Company names appear once every homepage has been verified. Non-English homepages (${M.studied - M.english}) are left out of word and headline counts. Change over time will appear after the next reading.</p></div>`;
+  <div><p class="kicker">How we count</p><h2 style="margin-top:6px">How every number is made</h2></div>
+  <p>We read the first screen of ${M.studied} hospitality tech homepages and record the words in one master sheet. Everything here is calculated from that sheet. There are no ratings or rankings, and nobody pays to be listed.</p>
+  <div><h3>Categories</h3><p>Our team chooses one main category per company. Every category is always listed, even with no companies yet. Groups under ${SMALL} companies show counts ("3 of 8") instead of percentages.</p></div>
+  <div><h3>Promises and positioning</h3><p>We finish one sentence for each homepage: <b>“${esc(D.rules.formula.split("(")[0].trim())}”</b> Promises are judged by meaning, with the help of AI, from the first screen only. Each one is tied to an exact sentence on the page.</p><ul>${D.rules.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p>The fixed list:</p><ul>${Object.entries(D.rules.benefits).map(([k, v]) => `<li><b>${esc(L.bens[k])}</b>: “${esc(v[0])}”</li>`).join("")}</ul></div>
+  <div><h3>AI mention</h3><p>Yes when the word AI appears in the hero text we recorded. Nothing further down the page is counted.</p></div>
+  <div><h3>Customers they target</h3><p>From the customers our team recorded for each homepage, grouped with these words:</p><ul>${list(Object.fromEntries(Object.entries(D.rules.segments).map(([k, v]) => [L.segs[k], v])))}</ul></div>
+  <div><h3>What the headline leads with</h3><p>The headline and subheadline get the first type that matches, in this order. Anything else counts as a brand line or slogan.</p><ul>${D.rules.lead.map(r => `<li><b>${esc(L.leads[r.type])}</b>: ${esc(words(r.words))}</li>`).join("")}</ul></div>
+  <div><h3>Phrases and words</h3><p>Phrases are two- and three-word sequences in the headline, subheadline and hero text, shown when at least 3 companies use them. Company names are removed first.</p></div>
+  <div><h3>How alike they sound</h3><p>Each homepage's words become a weighted list (rare shared words count more). Every pair of companies is compared, and categories are scored against the average pair. A category needs 3 companies to be compared.</p></div>
+  <div><h3>What to keep in mind</h3><p>Companies are still being added, so category sizes show what we have read so far, not the size of the whole market.</p></div>`;
 R.addEventListener("click", e => {
   const lg = e.target.closest("[data-log]");
   if (lg && window.htbLog) window.htbLog(lg.dataset.log, lg.textContent.trim(), cat ? L.cats[cat] : "Whole market");
@@ -360,15 +369,15 @@ $("aboutBody").innerHTML = `<button class="x" type="button" aria-label="Close" d
   <p>Every hotel tech company says it saves time, grows revenue and delights guests. This research shows how many actually say it, so you can see where you blend in and where you could stand out.</p>
   <div class="about3">
     <div><b>${M.studied}</b><span>homepages read, word by word</span></div>
-    <div><b>${catCounts.length}</b><span>product categories compared</span></div>
+    <div><b>${catCounts.length}</b><span>product categories</span></div>
     <div><b>0</b><span>ratings, rankings or paid placements</span></div>
   </div>
   <div><h3>Who it's for</h3><p>Founders, marketing leads and product marketers at hospitality tech companies who are deciding how to describe their product, which category to compete in, or what to say on their homepage.</p></div>
   <div><h3>How to use it</h3><ul><li><b>Pick your category</b> at the top of the page. Every chart then compares it with the whole market.</li><li><b>Read the headlines on each chart.</b> Each one states the finding, so you can skim.</li><li><b>Finish with Market gaps.</b> It lists the themes your category mentions less than everyone else.</li></ul></div>
-  <div><h3>What makes it different</h3><p>It's pure data from public homepages. We don't review products, score vendors or take payment to be listed. Every number comes from written rules that anyone can check under "How we count".</p></div>
-  <div><h3>What's coming next</h3><ul><li>Company names, once every homepage has been verified.</li><li>Change over time, after the next reading of every homepage.</li><li>More companies: we track ${M.tracked} and add homepages as they're confirmed.</li></ul></div>
+  <div><h3>What makes it different</h3><p>It's data from public homepages. We don't review products, score vendors or take payment to be listed. The method is explained under "How we count".</p></div>
+  <div><h3>What's coming next</h3><ul><li>Change over time, after the next reading of every homepage.</li><li>More companies, added as we read them.</li></ul></div>
   <div class="cta-row" style="margin-top:0"><a class="btn pri" href="https://stacknarrative.com/contact" target="_blank" rel="noopener">Talk to us about your positioning</a><button class="btn sec" type="button" data-close>Back to the data</button></div>`;
-$("foot").innerHTML = `<span>© StackNarrative · State of Hotel Tech Brands 2027 · ${M.studied} homepages read in ${fmtDate(M.captured_to)}</span><span>Company names appear after verification · <a data-method>How we count</a></span>`;
+$("foot").innerHTML = `<span>© StackNarrative · State of Hotel Tech Brands 2027 · ${M.studied} homepages read · Updated ${fmtDate(M.generated)}</span><span><a data-method>How we count</a></span>`;
 
 drawCats(); drawSnap(); drawChip(); drawPanel();
 }
