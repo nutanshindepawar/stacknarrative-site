@@ -193,7 +193,7 @@ P.products = () => {
 P.promise = () => {
   const A = mine();
   const benRows = Object.keys(L.bens).map(k => [L.bens[k], pct(A, c => c.bens.includes(k)), pct(C, c => c.bens.includes(k))]).sort((a, b) => (cat ? b[1] - a[1] : b[2] - a[2]));
-  const real = benRows.filter(x => x[0] !== L.bens.none), lo = real[real.length - 1];
+  const real = benRows.filter(x => x[0] !== L.bens.none), used = real.filter(x => x[2] > 0), lo = used[used.length - 1] || real[real.length - 1];
   const t1 = `${esc(real[0][0])} is the most common promise. ${esc(lo[0])} is the rarest, at ${cat ? num(lo[1]) : lo[2] + "%"}`;
   const leadKeys = ["outcome", "technology", "feature", "problem", "other"];
   const AE = EN(A), CE = EN(C);
@@ -295,7 +295,7 @@ P.gaps = () => {
     cand.forEach(([t, l, a, b, verb]) => cards.push(`<div class="gap"><p class="t">${t}</p><p class="big">${esc(l)}</p><p class="muted" style="font-size:14px">Only <b>${num(a)}</b> ${mine().length < SMALL ? "" : "of "}${esc(L.cats[cat])} companies ${verb}, against <b>${b}%</b> of the whole market.</p><div class="mini">${duoMini(a, b)}</div></div>`));
   }
   // market-wide rarities (always shown)
-  const benLow = Object.keys(L.bens).filter(k => k !== "none").map(k => [L.bens[k], pct(C, c => c.bens.includes(k))]).sort((a, b) => a[1] - b[1]).slice(0, 2);
+  const benLow = Object.keys(L.bens).filter(k => k !== "none" && C.some(c => c.bens.includes(k))).map(k => [L.bens[k], pct(C, c => c.bens.includes(k))]).sort((a, b) => a[1] - b[1]).slice(0, 2);
   const segLow = Object.keys(L.segs).map(k => [L.segs[k], pct(C, c => c.segsHero.includes(k))]).sort((a, b) => a[1] - b[1]).slice(0, 2);
   const market = [
     ["Least promised in the market", benLow[0][0], `Only <b>${benLow[0][1]}%</b> of homepages promise it (${count(C, c => c.bens.includes(Object.keys(L.bens).find(k => L.bens[k] === benLow[0][0])))} of ${C.length}). ${esc(benLow[1][0])} is next, at ${benLow[1][1]}%.`],

@@ -57,7 +57,7 @@ export function htbFindings(d: HtbData) {
   const cats = Object.keys(L.cats).map((k) => ({ key: k, label: L.cats[k], n: C.filter((c) => c.cat === k).length }))
     .sort((a, b) => b.n - a.n).map((c) => ({ ...c, share: C.length ? Math.round((c.n / C.length) * 100) : 0 }));
   const benefits = Object.keys(L.bens).map((k) => ({ label: L.bens[k], n: C.filter((c) => c.bens.includes(k)).length, share: pct(C, (c) => c.bens.includes(k)) })).sort((a, b) => b.n - a.n);
-  const promises = benefits.filter((b) => b.label !== L.bens.none);
+  const promises = benefits.filter((b) => b.label !== L.bens.none && b.n > 0);
   const noPromise = { n: C.filter((c) => c.bens.includes("none")).length, share: pct(C, (c) => c.bens.includes("none")) };
   const segments = Object.keys(L.segs).map((k) => ({ label: L.segs[k], share: pct(C, (c) => c.segs.includes(k)), top: pct(C, (c) => c.segsHero.includes(k)) })).sort((a, b) => b.share - a.share);
   const leads = ["outcome", "technology", "feature", "problem", "other"].map((k) => ({ label: L.leads[k], share: pct(E, (c) => c.lead === k) }));
