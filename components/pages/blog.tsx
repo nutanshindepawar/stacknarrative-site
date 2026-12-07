@@ -14,7 +14,7 @@ export default function Blog({ posts }: { posts: PostCard[] }) {
       <a className="crumb" href="/">&larr; Back to home</a>
       <span className="eyebrow" style={{display: "flex"}}>Blog</span>
       <h1 style={{marginTop: "18px", fontSize: "clamp(2.4rem,5vw,4.2rem)"}}>Clear thinking for B2B tech marketers.</h1>
-      <p className="lead">Structured thinking on positioning, systems and market clarity. Four new posts every month.</p>
+      <p className="lead">Structured thinking on positioning, systems and market clarity. Learn about building AI content operations and systems with us.</p>
     </div>
       <figure className="ph-photo rv">
         {/* eslint-disable-next-line @next/next/no-img-element */}
