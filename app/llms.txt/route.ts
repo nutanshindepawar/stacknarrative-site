@@ -26,7 +26,7 @@ export async function GET() {
     `- [State of Hotel Tech Brands 2027](${SITE_URL}/research/state-of-hotel-tech-brands): research on how hospitality tech companies describe themselves`,
     "",
     "## Research: State of Hotel Tech Brands 2027",
-    `Independent data on how ${f.n} hospitality tech companies describe themselves on their homepages (updated ${monthYear(loadHtb().meta.generated)}). No ratings or paid placements. Source: ${SITE_URL}/research/state-of-hotel-tech-brands`,
+    `Independent data on how ${f.n} hospitality tech companies describe themselves on their homepages (updated ${monthYear(loadHtb().meta.generated)}). Every homepage is read by our team; promises and positioning are analyzed with AI using a formula built by our founder, and AI tools do the counting. No ratings or paid placements. Source: ${SITE_URL}/research/state-of-hotel-tech-brands`,
     `- ${f.ai.any}% mention AI on the first screen; ${f.ai.headline}% put AI in the main headline.`,
     `- Categories with the most companies read so far: ${f.cats.slice(0, 3).map((c) => `${c.label} (${c.n} companies)`).join(", ")}.`,
     `- Most common promises: ${f.promises.slice(0, 3).map((b) => `${b.label} (${b.share}%)`).join(", ")}. No clear promise: ${f.noPromise.share}%.`,

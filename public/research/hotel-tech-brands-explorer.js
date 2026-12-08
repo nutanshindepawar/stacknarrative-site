@@ -67,7 +67,7 @@ const setCat = (k, scroll) => {
 };
 
 /* ---------- shared chart pieces ---------- */
-const nLine = (arr, market = C.length) => `<div class="n"><span>${cat && arr ? `${esc(L.cats[cat])}: ${arr.length} companies · ` : ""}Whole market: ${String(market).replace(" companies", "")} companies · Updated ${fmtDate(M.generated)}</span><a data-method>How we count</a></div>`;
+const nLine = () => ""; // counts and the update month are shown once, at the top of the page
 const legend = () => cat ? `<div class="legend"><span><i style="background:var(--green)"></i>${esc(L.cats[cat])}</span><span><i style="background:var(--mk);opacity:.55"></i>Whole market</span></div>` : "";
 // rows: [label, mineValue%, marketValue%, extra]
 const duoBars = (rows, {unit = "%", sub = ""} = {}) => {
@@ -344,10 +344,11 @@ const plain = w => w.replace(/\b|\u0008/g, "").replace(/\[([a-z])([a-z])\]/g, "$
 const words = v => v.map(plain).filter(Boolean).join(" · ");
 const list = o => Object.entries(o).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(words(v))}</li>`).join("");
 $("methodBody").innerHTML = `<button class="x" type="button" aria-label="Close" data-close>✕</button>
-  <div><p class="kicker">How we count</p><h2 style="margin-top:6px">How every number is made</h2></div>
-  <p>We read the first screen of ${M.studied} hospitality tech homepages and record the words in one master sheet. Everything here is calculated from that sheet. There are no ratings or rankings, and nobody pays to be listed.</p>
-  <div><h3>Categories</h3><p>Our team chooses one main category per company. Every category is always listed, even with no companies yet. Groups under ${SMALL} companies show counts ("3 of 8") instead of percentages.</p></div>
-  <div><h3>Promises and positioning</h3><p>We finish one sentence for each homepage: <b>“${esc(D.rules.formula.split("(")[0].trim())}”</b> Promises are judged by meaning, with the help of AI, from the first screen only. Each one is tied to an exact sentence on the page.</p><ul>${D.rules.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p>The fixed list:</p><ul>${Object.entries(D.rules.benefits).map(([k, v]) => `<li><b>${esc(L.bens[k])}</b>: “${esc(v[0])}”</li>`).join("")}</ul></div>
+  <div><p class="kicker">How we count</p><h2 style="margin-top:6px">People read every homepage. AI does the math.</h2></div>
+  <p>Every homepage in this research was read by a person, not scraped by a bot. Our team scans the first screen of each company's homepage, analyzes what it says and records it in one master sheet. That is ${M.studied} homepages so far. AI tools then count and calculate every figure on this page from that sheet. There are no ratings or rankings, and nobody pays to be listed.</p>
+  <div><h3>1. Reading and recording, by our team</h3><p>For each company, a person records the page title, meta description, headline, subheadline, hero text, buttons and the customers the page names, and chooses one main category. Every category is always listed, even with no companies yet. Groups under ${SMALL} companies show counts ("3 of 8") instead of percentages.</p></div>
+  <div><h3>2. Promises and positioning, by our founder's formula, applied with AI</h3><p>Our founder built a formula from their strategic analysis and experience in hospitality tech. It finishes one sentence for every homepage: <b>“${esc(D.rules.formula.split("(")[0].trim())}”</b> AI helps apply the formula to each homepage, and every answer is tied to an exact sentence on the page. Our team reviews the answers and corrects them where needed.</p><ul>${D.rules.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p>The fixed list:</p><ul>${Object.entries(D.rules.benefits).map(([k, v]) => `<li><b>${esc(L.bens[k])}</b>: “${esc(v[0])}”</li>`).join("")}</ul></div>
+  <div><h3>3. Counting, with AI tools</h3><p>Everything below is counted from what our team recorded, using the same rules for every company.</p></div>
   <div><h3>AI mention</h3><p>Yes when the word AI appears in the hero text we recorded. Nothing further down the page is counted.</p></div>
   <div><h3>Customers they target</h3><p>From the customers our team recorded for each homepage, grouped with these words:</p><ul>${list(Object.fromEntries(Object.entries(D.rules.segments).map(([k, v]) => [L.segs[k], v])))}</ul></div>
   <div><h3>What the headline leads with</h3><p>The headline and subheadline get the first type that matches, in this order. Anything else counts as a brand line or slogan.</p><ul>${D.rules.lead.map(r => `<li><b>${esc(L.leads[r.type])}</b>: ${esc(words(r.words))}</li>`).join("")}</ul></div>
@@ -368,16 +369,16 @@ $("aboutBody").innerHTML = `<button class="x" type="button" aria-label="Close" d
   <div><p class="kicker">About this research</p><h2 style="margin-top:6px">A map of how hotel tech talks about itself</h2></div>
   <p>Every hotel tech company says it saves time, grows revenue and delights guests. This research shows how many actually say it, so you can see where you blend in and where you could stand out.</p>
   <div class="about3">
-    <div><b>${M.studied}</b><span>homepages read, word by word</span></div>
+    <div><b>${M.studied}</b><span>homepages read by our team, word by word</span></div>
     <div><b>${catCounts.length}</b><span>product categories</span></div>
     <div><b>0</b><span>ratings, rankings or paid placements</span></div>
   </div>
   <div><h3>Who it's for</h3><p>Founders, marketing leads and product marketers at hospitality tech companies who are deciding how to describe their product, which category to compete in, or what to say on their homepage.</p></div>
   <div><h3>How to use it</h3><ul><li><b>Pick your category</b> at the top of the page. Every chart then compares it with the whole market.</li><li><b>Read the headlines on each chart.</b> Each one states the finding, so you can skim.</li><li><b>Finish with Market gaps.</b> It lists the themes your category mentions less than everyone else.</li></ul></div>
-  <div><h3>What makes it different</h3><p>It's data from public homepages. We don't review products, score vendors or take payment to be listed. The method is explained under "How we count".</p></div>
+  <div><h3>What makes it different</h3><p>People did the reading and the thinking. Our team read every homepage by hand, and the promises are analyzed with a formula our founder built from their strategic work in hospitality tech. AI helps apply that formula and does the counting. We don't review products, score vendors or take payment to be listed. The method is explained under "How we count".</p></div>
   <div><h3>What's coming next</h3><ul><li>Change over time, after the next reading of every homepage.</li><li>More companies, added as we read them.</li></ul></div>
   <div class="cta-row" style="margin-top:0"><a class="btn pri" href="https://stacknarrative.com/contact" target="_blank" rel="noopener">Talk to us about your positioning</a><button class="btn sec" type="button" data-close>Back to the data</button></div>`;
-$("foot").innerHTML = `<span>© StackNarrative · State of Hotel Tech Brands 2027 · ${M.studied} homepages read · Updated ${fmtDate(M.generated)}</span><span><a data-method>How we count</a></span>`;
+$("foot").innerHTML = `<span>© StackNarrative · State of Hotel Tech Brands 2027 · ${M.studied} homepages read · Updated ${fmtDate(M.generated)}</span><span>Read by our team, analyzed with AI</span>`;
 
 drawCats(); drawSnap(); drawChip(); drawPanel();
 }

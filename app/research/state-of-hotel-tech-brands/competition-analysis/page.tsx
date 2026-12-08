@@ -50,7 +50,7 @@ export default function Page() {
       </section>
       <div className="wrap">
         <Competition base={COMP_PATH} cats={cats} companies={[]} />
-        <p className="ca-foot">Text is copied from each company&apos;s public homepage as it was when we read it, and may have changed since. Promises and positioning are our reading of that text, made with AI help and one fixed formula; see <a href={HTB_PATH}>State of Hotel Tech Brands 2027</a>. Something wrong about your company? <a href="/contact">Request a correction</a>.</p>
+        <p className="ca-foot">Text is copied from each company&apos;s public homepage as it was when we read it, and may have changed since. Our team read and recorded each homepage by hand. Promises and positioning are our team's analysis, made with AI and a formula built by our founder; see <a href={HTB_PATH}>State of Hotel Tech Brands 2027</a>. Something wrong about your company? <a href="mailto:teamstacknarrative@gmail.com?subject=Correction%20request:%20State%20of%20Hotel%20Tech%20Brands">Request a correction</a>.</p>
       </div>
       <Script src="/research/htb-log.js" strategy="afterInteractive" />
     </>

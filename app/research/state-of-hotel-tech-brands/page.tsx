@@ -13,7 +13,7 @@ const TITLE = "State of Hotel Tech Brands 2027";
 
 export function generateMetadata(): Metadata {
   const f = htbFindings(loadHtb());
-  const desc = `How ${f.n} hospitality tech companies describe themselves on their homepages: what they sell, what they promise, the words they repeat and where they sound alike. ${f.ai.any}% mention AI on the first screen. No ratings.`;
+  const desc = `How ${f.n} hospitality tech companies describe themselves on their homepages: what they sell, what they promise, the words they repeat and where they sound alike. Read by our team, analyzed with AI. No ratings.`;
   return {
     title: `${TITLE}: hotel tech messaging data`,
     description: desc,
@@ -80,19 +80,19 @@ export default function Page() {
     ...(f.buttons[0] ? [`"${f.buttons[0].label}" is the most common standard button (${f.buttons[0].share}% of homepages).`] : []),
   ];
   const faq: [string, string][] = [
-    ["What is the State of Hotel Tech Brands 2027?", `An independent StackNarrative study of how hospitality tech companies describe themselves on their homepages. We read ${f.n} homepages (updated ${monthYear(d.meta.generated)}) and counted what they sell, what they promise and the words they use. It contains no ratings, rankings or paid placements.`],
+    ["What is the State of Hotel Tech Brands 2027?", `An independent StackNarrative study of how hospitality tech companies describe themselves on their homepages. Our team read ${f.n} homepages by hand (updated ${monthYear(d.meta.generated)}) and analyzed, with AI, what they sell, what they promise and the words they use. It contains no ratings, rankings or paid placements.`],
     ["How many hotel tech companies mention AI on their homepage?", `${f.ai.any}% of the ${f.n} hospitality tech homepages read so far mention AI on the first screen. ${f.ai.headline}% put AI in the main headline, ${f.ai.hero}% mention it elsewhere on the first screen, and ${f.ai.none}% don't mention it there.`],
     ["Which hotel tech categories does the research cover?", `${f.cats.map((c) => `${c.label} (${c.n})`).join(", ")}. Numbers show the homepages read so far, not the size of the market.`],
     ["What do hotel tech companies promise most?", `${f.promises.slice(0, 3).map((b) => `${b.label} (${b.share}%)`).join(", ")}. The least common promise is ${lowBen.label}, at ${lowBen.share}% of homepages.`],
     ["Which words and phrases do hotel tech homepages repeat most?", f.phrases.length ? `The most repeated phrases are ${f.phrases.slice(0, 5).map((p) => `"${p.phrase}" (${p.companies} companies)`).join(", ")}.` : "No phrase is repeated by three or more companies yet."],
-    ["How was the data collected?", `Our team records the first screen of each company's public homepage in one master sheet. Promises and positioning are judged with AI help using one fixed formula and an exact sentence from the page. Everything else is counted from the recorded words. No company is rated or ranked, and more homepages are added over time.`],
+    ["How was the data collected?", `Our team reads each company's public homepage by hand and records its first screen in one master sheet. Promises and positioning are analyzed with AI, using a formula our founder built from their strategic analysis and experience in the industry. Every promise is tied to an exact sentence from the page. AI tools then count everything else from the recorded words. No company is rated or ranked, and more homepages are added over time.`],
   ];
   return (
     <>
       <JsonLd data={[
         {
           "@context": "https://schema.org", "@type": "Dataset", name: TITLE, url: URL,
-          description: `Data on the homepage messaging of ${f.n} hospitality technology companies: product categories, promises, headline approach, AI mentions, repeated phrases and messaging similarity.`,
+          description: `Data on the homepage messaging of ${f.n} hospitality technology companies, read by our team and analyzed with AI: product categories, promises, headline approach, AI mentions, repeated phrases and messaging similarity.`,
           creator: { "@type": "Organization", name: "StackNarrative", url: SITE_URL },
           isAccessibleForFree: true, temporalCoverage: `${d.meta.captured_from}/${d.meta.captured_to}`,
           keywords: ["hotel tech", "hospitality technology", "positioning", "messaging", "B2B marketing", "AI in hospitality"],
@@ -145,7 +145,7 @@ export default function Page() {
       <section className="htb-data" aria-labelledby="the-data">
         <div className="wrap">
           <h2 id="the-data">The data behind the explorer</h2>
-          <p className="lead">{`All figures are from the first screen of the ${f.n} hospitality tech homepages read so far (updated ${monthYear(d.meta.generated)}).`}</p>
+          <p className="lead">{`All figures come from the first screen of the ${f.n} hospitality tech homepages our team has read so far (updated ${monthYear(d.meta.generated)}). The counting is done with AI tools.`}</p>
           <div className="htb-tables">
             <details open><summary>Companies by product category</summary>
               <T caption="Hotel tech companies by main product category" head={["Category", "Companies", "Share"]} rows={f.cats.map((c) => [c.label, c.n, `${c.share}%`])} /></details>
@@ -171,7 +171,7 @@ export default function Page() {
         <div className="wrap">
           <h2 id="faq">Questions about this research</h2>
           <div className="htb-faqs">{faq.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
-          <p className="htb-fine">Spotted something wrong about your company? <a href="/contact">Request a correction</a>.</p>
+          <p className="htb-fine">Spotted something wrong about your company? <a href="mailto:teamstacknarrative@gmail.com?subject=Correction%20request:%20State%20of%20Hotel%20Tech%20Brands">Request a correction</a>.</p>
         </div>
       </section>
     </>
