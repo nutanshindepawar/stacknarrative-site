@@ -63,3 +63,4 @@
 @media(prefers-reduced-motion:reduce){.hv *{animation:none!important;opacity:1!important;transform:none!important}.hv-mine{background-size:100% 100%}.hv-words b{background:rgba(155,200,111,.35)}}
 @media(max-width:900px){.htb-hero-grid{grid-template-columns:minmax(0,1fr);gap:24px}.htb-hero h1{max-width:none}}
 @media(max-width:600px){.hv{display:none}.htb-hero{padding:28px 0 12px}}
+.htb-dl{background:#fff;color:var(--ink)}.htb-dl:hover{transform:translateY(-2px)}

@@ -3,6 +3,7 @@ import Script from "next/script";
 import { JsonLd } from "@/components/shared";
 import { COMP_PATH, htbFindings, loadHtb, loadHtbRaw, monthYear, topWords } from "@/lib/htb";
 import { HTB_LOG_ENDPOINT, SITE_URL } from "@/lib/site";
+import ReportBand, { REPORT_PDF } from "@/components/research/report-band";
 import "../htb.css";
 
 // Every number on this page is computed at build time from the master Google Sheet (research step 22),
@@ -120,6 +121,7 @@ export default function Page() {
             <div className="htb-actions">
               <a className="btn btn-primary" href="#htb-explorer">Compare your category</a>
               <a className="btn btn-green" href={COMP_PATH}>Competition analysis &rarr;</a>
+              <a className="btn htb-dl" href={REPORT_PDF} download>Download the report (PDF)</a>
             </div>
             <p className="htb-facts"><span><b>{f.n}</b> homepages read</span><span><b>{f.cats.length}</b> categories</span><span>Updated <b>{monthYear(d.meta.generated)}</b></span></p>
           </div>
@@ -141,6 +143,8 @@ export default function Page() {
           <p className="htb-fine"><a href={COMP_PATH}>See every company&apos;s homepage messaging, side by side, in the competition analysis &rarr;</a></p>
         </div>
       </section>
+
+      <ReportBand on="explorer" />
 
       <section className="htb-data" aria-labelledby="the-data">
         <div className="wrap">
