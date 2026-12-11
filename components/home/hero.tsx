@@ -1,5 +1,6 @@
 
 /* Converted from the reference design (D:\StackNarrative\website\index.html). */
+import ReportBand from "@/components/research/report-band";
 import type { ClientCase } from "@/lib/defaults";
 import { CaseCard } from "../shared";
 
@@ -29,8 +30,8 @@ export default function Hero({ cases = [] }: { cases?: ClientCase[] }) {
         <li><span className="k">We set up</span><span>Efficient AI content operations that scale your production</span></li>
       </ul>
       <div className="hero-ctas">
-        <a className="btn btn-primary" href="#contact">Talk to us about your content <span className="arr">&rarr;</span></a>
-        <a className="btn btn-ghost" href="/toolbook">Explore the AI Content Ops Toolbook</a>
+        <a className="btn btn-primary" href="#contact">Talk to us about your content</a>
+        <a className="btn btn-ghost" href="/research/State-of-Hotel-Tech-Brands-2027-Report.pdf" download>Get the free report: State of Hotel Tech Brands 2027</a>
       </div>
       <p className="hero-note">Built for B2B tech teams, especially in travel and hotel tech, that already have product-market fit and a sales team to feed.</p>
     </div>
@@ -53,13 +54,7 @@ export default function Hero({ cases = [] }: { cases?: ClientCase[] }) {
   </div>
 </section>
 
-<a className="tb-strip" href="https://stacknarrative.com/AI-content-ops-guide" target="_blank" rel="noopener">
-  <span className="wrap tb-strip-in">
-    <span className="tb-new">Free</span>
-    <span className="tb-txt"><b>AI Content Ops Toolbook:</b> step-by-step AI automations for all 12 phases of B2B content operations</span>
-    <span className="tb-go">Open the toolbook <span aria-hidden="true">&#8599;</span></span>
-  </span>
-</a>
+<ReportBand on="home" />
 
 <div className="trusted">
   <div className="wrap trusted-in">
@@ -80,6 +75,14 @@ export default function Hero({ cases = [] }: { cases?: ClientCase[] }) {
     </ul>
   </div>
 </div>
+
+<a className="tb-strip" href="https://stacknarrative.com/AI-content-ops-guide" target="_blank" rel="noopener">
+  <span className="wrap tb-strip-in">
+    <span className="tb-new">Free</span>
+    <span className="tb-txt"><b>AI Content Ops Toolbook:</b> step-by-step AI automations for all 12 phases of B2B content operations</span>
+    <span className="tb-go">Open the toolbook <span aria-hidden="true">&#8599;</span></span>
+  </span>
+</a>
 
     </>
   );

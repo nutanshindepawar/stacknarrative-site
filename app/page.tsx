@@ -7,7 +7,6 @@ import Work from "@/components/home/work";
 import Results from "@/components/home/results";
 import Founder from "@/components/home/founder";
 import Resources from "@/components/home/resources";
-import ReportBand from "@/components/research/report-band";
 import ContactBand from "@/components/layout/contact-band";
 import { getAgents, getCases, getLatestToolbookAgent, getPosts } from "@/lib/content";
 
@@ -19,7 +18,6 @@ export default async function Home() {
     <>
       <Hero cases={cases} />
       <Results />
-      <ReportBand on="home" />
       <Problems />
       <Process />
       <Services />

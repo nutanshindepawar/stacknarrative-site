@@ -19,7 +19,7 @@ export default function ReportBand({ on }: { on: "home" | "explorer" }) {
           <span className="rpt-badge">Free PDF · 11 pages</span>
         </a>
         <div className="rpt-copy rv">
-          <span className="eyebrow">{home ? "New research" : "The report"}</span>
+          <span className="eyebrow">{home ? "Get the free research report" : "The report"}</span>
           <h2 id={`rpt-h-${on}`}>{home ? "State of Hotel Tech Brands 2027" : "Read the full report"}</h2>
           <p className="lead">
             {home
@@ -30,7 +30,7 @@ export default function ReportBand({ on }: { on: "home" | "explorer" }) {
             {STATS.map((s) => <li key={s.n}><b>{s.n}</b><span>{s.t}</span></li>)}
           </ul>
           <div className="rpt-actions">
-            <a className="btn btn-primary" href={REPORT_PDF} download>Download the report (PDF)</a>
+            <a className="btn btn-primary" href={REPORT_PDF} download>{home ? "Download the report (PDF)" : "Download the free report"}</a>
             {home && <a className="btn btn-green" href={EXPLORER}>Explore the data &rarr;</a>}
           </div>
         </div>
